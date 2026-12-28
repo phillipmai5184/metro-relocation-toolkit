@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+:root {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --chart-1: #2563eb;
+  --chart-2: #7c3aed;
+  --chart-3: #16a34a;
+  --chart-4: #0891b2;
+  --chart-5: #ea580c;
+  --chart-6: #ec4899;
+  --chart-7: #dc2626;
+  --chart-8: #d97706;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Luminous coupled weight range slider */
+input[type="range"].lumi-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #2563eb 0%,
+    #2563eb var(--progress, 50%),
+    #e2e8f0 var(--progress, 50%),
+    #e2e8f0 100%
+  );
+  border: 1px solid #cbd5e1;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  margin: 6px 0;
+}
+input[type="range"].lumi-slider:active {
+  cursor: grabbing;
+}
+input[type="range"].lumi-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: grab;
+  transition: transform 0.1s ease;
+}
+input[type="range"].lumi-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+input[type="range"].lumi-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.16);
+}
+input[type="range"].lumi-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: grab;
+}
+input[type="range"].lumi-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+/* Custom Leaflet marker pills (exact port from dfw_property_tax_map.html) */
+.tax-marker-wrap {
+  background: transparent;
+  border: none;
+}
+.tax-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.28);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  transform: translate(-50%, -50%);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+}
+.tax-pill:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  z-index: 900;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.38);
+}
+.tax-pill.selected {
+  transform: translate(-50%, -50%) scale(1.14);
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.2), 0 6px 14px rgba(15, 23, 42, 0.42);
+}
+.tax-pill.compare {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35), 0 4px 10px rgba(15, 23, 42, 0.35);
+}
+.tax-pill .city-lbl {
+  font-weight: 600;
+  opacity: 0.95;
+}
+.tax-pill .val-lbl {
+  font-variant-numeric: tabular-nums;
+  background: rgba(15, 23, 42, 0.22);
+  padding: 1px 4px;
+  border-radius: 9999px;
+}
+.leaflet-container {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #e2e8f0;
+}

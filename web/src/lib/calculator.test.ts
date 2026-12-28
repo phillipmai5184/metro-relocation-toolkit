@@ -1,0 +1,262 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_DECISION_METROS,
+  MIT_FLOORS,
+  PRESETS,
+  calcBlsCareerScore,
+  calcFoodMpcScore,
+  calcMoneyScore,
+  calcRawEduScore,
+  getDaycareInfo,
+  getWarningTier,
+  scoreDecisionMetros,
+  setCoupledWeight,
+} from './calculator';
+import {
+  DFW_CITIES,
+  computeAllDfwCities,
+  computeCityMetrics,
+  getColorForRate,
+} from './dfwTax';
+import type { CareerMode, FilingStatus } from './types';
+
+interface LegacyMetro {
+  id: string;
+  name: string;
+  st: string;
+  homePrice: number;
+  pitiNB: number;
+  pitiSA: number;
+  propTaxNB: number;
+  propTaxSA: number;
+  nonHRPP: number;
+  daycare1: number;
+  daycare2: number;
+  daycare3: number;
+  leftNB: Record<`${CareerMode}_${FilingStatus}`, number>;
+  leftSA: Record<`${CareerMode}_${FilingStatus}`, number>;
+  home: number;
+  weather: number;
+  safety: number;
+  safetySuburb: number;
+  foodie: number;
+  permits: number;
+  jobs: number;
+  lq: number;
+  nicheRk: number;
+  gradRt: number;
+  aplusPrice: number;
+  pctBach: number;
+  foodmpc: number;
+  career: number;
+  rawEdu: number;
+}
+
+function loadLegacyDecisionMatrixSandbox() {
+  const htmlPath = path.resolve(__dirname, '../../../legacy/relocation_decision_matrix.html');
+  const html = fs.readFileSync(htmlPath, 'utf-8');
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  if (!scriptMatch) throw new Error('Could not find <script> block in legacy decision matrix HTML');
+
+  // Extract the pure math functions & ALL_METROS array up to PRESETS
+  const body = scriptMatch[1];
+  const cutoff = body.indexOf('const PRESETS =');
+  if (cutoff === -1) throw new Error('Could not locate PRESETS marker in legacy script');
+  const pureCode =
+    body.slice(0, cutoff) +
+    '\n;__LEGACY = { calcBlsCareerScore, calcFoodMpcScore, calcMoneyScore, calcRawEduScore, ALL_METROS };';
+
+  const ctx = vm.createContext({ Math, __LEGACY: null });
+  vm.runInContext(pureCode, ctx);
+  return (ctx as unknown as { __LEGACY: {
+    calcBlsCareerScore: (jobs: number, lq: number) => number;
+    calcFoodMpcScore: (foodie: number, permits1k: number) => number;
+    calcMoneyScore: (leftover: number) => number;
+    calcRawEduScore: (
+      nicheRank: number,
+      gradRate: number,
+      stateCode: string,
+      aplusPrice: number,
+      pctBach: number
+    ) => number;
+    ALL_METROS: LegacyMetro[];
+  } }).__LEGACY;
+}
+
+describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
+  const legacy = loadLegacyDecisionMatrixSandbox();
+  const legacyById = new Map(legacy.ALL_METROS.map((m) => [m.id, m]));
+
+  it('matches all 12 metros financial Model Engine calculations (144 scenario cells + PITI + PropTax + Daycare)', () => {
+    expect(ALL_DECISION_METROS).toHaveLength(12);
+    const scenarios: Array<`${CareerMode}_${FilingStatus}`> = [
+      'dual_mfj',
+      'dual_single',
+      'swe_mfj',
+      'swe_single',
+      'hh_mfj',
+      'hh_single',
+    ];
+
+    for (const tsMetro of ALL_DECISION_METROS) {
+      const leg = legacyById.get(tsMetro.id);
+      expect(leg, `Missing legacy metro ${tsMetro.id}`).toBeDefined();
+      if (!leg) continue;
+
+      expect(tsMetro.homePrice).toBe(leg.homePrice);
+      expect(tsMetro.pitiNB).toBe(leg.pitiNB);
+      expect(tsMetro.pitiSA).toBe(leg.pitiSA);
+      expect(tsMetro.propTaxNB).toBeCloseTo(leg.propTaxNB, 2);
+      expect(tsMetro.propTaxSA).toBeCloseTo(leg.propTaxSA, 2);
+
+      for (const sc of scenarios) {
+        expect(
+          Math.abs(tsMetro.leftNB[sc] - leg.leftNB[sc]),
+          `${tsMetro.id} leftNB[${sc}]: ts=${tsMetro.leftNB[sc]} vs legacy=${leg.leftNB[sc]}`
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(tsMetro.leftSA[sc] - leg.leftSA[sc]),
+          `${tsMetro.id} leftSA[${sc}]: ts=${tsMetro.leftSA[sc]} vs legacy=${leg.leftSA[sc]}`
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('matches legacy scoring curves bit-for-bit across all 12 legacy metros & edge cases', () => {
+    const moneySamples = [-80000, -30000, -10001, -10000, -5000, -1, 0, 15000, 55397, 119380, 150000, 220000];
+    for (const v of moneySamples) {
+      expect(calcMoneyScore(v)).toBe(legacy.calcMoneyScore(v));
+    }
+
+    for (const leg of legacy.ALL_METROS) {
+      expect(calcFoodMpcScore(leg.foodie, leg.permits)).toBe(
+        legacy.calcFoodMpcScore(leg.foodie, leg.permits)
+      );
+      expect(calcBlsCareerScore(leg.jobs, leg.lq)).toBe(
+        legacy.calcBlsCareerScore(leg.jobs, leg.lq)
+      );
+      expect(
+        calcRawEduScore(leg.nicheRk, leg.gradRt, leg.st, leg.aplusPrice, leg.pctBach)
+      ).toBe(
+        legacy.calcRawEduScore(leg.nicheRk, leg.gradRt, leg.st, leg.aplusPrice, leg.pctBach)
+      );
+    }
+  });
+
+  it('enforces MIT Living Wage 3-tier warnings and SAHM $0 daycare logic', () => {
+    expect(MIT_FLOORS.single).toEqual([15150, 28036, 33103, 37608]);
+    expect(MIT_FLOORS.mfj).toEqual([28396, 34953, 39105, 43781]);
+
+    expect(getWarningTier(-10001, 'mfj', 0)).toBe('priced_out');
+    expect(getWarningTier(-10000, 'mfj', 0)).toBe('small_deficit');
+    expect(getWarningTier(-1, 'mfj', 0)).toBe('small_deficit');
+    expect(getWarningTier(0, 'mfj', 0)).toBe('tight_budget');
+    expect(getWarningTier(28395, 'mfj', 0)).toBe('tight_budget');
+    expect(getWarningTier(28396, 'mfj', 0)).toBeNull();
+    expect(getWarningTier(34952, 'mfj', 1)).toBe('tight_budget');
+    expect(getWarningTier(34953, 'mfj', 1)).toBeNull();
+
+    const dfw = ALL_DECISION_METROS.find((m) => m.id === 'dfw')!;
+    // Solo SWE + MFJ => $0 SAHM daycare even with 2 kids
+    const sahm = getDaycareInfo(dfw, 'swe', 'mfj', 2);
+    expect(sahm.nom).toBe(0);
+    expect(sahm.real).toBe(0);
+
+    // Dual + MFJ + 2 kids => real daycare deducted
+    const dual2 = getDaycareInfo(dfw, 'dual', 'mfj', 2);
+    expect(dual2.nom).toBe(dfw.daycare2);
+    expect(dual2.real).toBe(Math.round(dfw.daycare2 / (dfw.nonHRPP / 100)));
+  });
+
+  it('maintains 100% total weight on coupled slider updates', () => {
+    const next = setCoupledWeight(PRESETS.balanced, 'money', 50, true);
+    const sum = Object.values(next).reduce((a, b) => a + b, 0);
+    expect(next.money).toBe(50);
+    expect(sum).toBeCloseTo(100, 6);
+
+    const noEdu = setCoupledWeight(PRESETS.balanced, 'safety', 40, false);
+    const sumNoEdu =
+      noEdu.money + noEdu.home + noEdu.weather + noEdu.safety + noEdu.foodmpc + noEdu.career;
+    expect(noEdu.safety).toBe(40);
+    expect(sumNoEdu).toBeCloseTo(100, 6);
+  });
+
+  it('ranks Austin #1 and DFW #2 in default v3.7 Dual MFJ 0-Kids New-Buyer scenario', () => {
+    const scored = scoreDecisionMetros({
+      mode: 'dual',
+      filing: 'mfj',
+      kids: 0,
+      useNewBuyerTax: true,
+      useSuburbSafety: false,
+      includeNC: true,
+      includeEdu: true,
+      weights: PRESETS.balanced,
+    });
+    expect(scored[0].id).toBe('aus');
+    expect(scored[0].total).toBeCloseTo(81.8, 1);
+    expect(scored[1].id).toBe('dfw');
+    expect(scored[1].total).toBeCloseTo(79.0, 1);
+  });
+});
+
+describe('DFW 2026 Property Tax Map calculations parity', () => {
+  it('computes exact nominal and effective rates for all 23 cities', () => {
+    expect(DFW_CITIES).toHaveLength(23);
+    const all = computeAllDfwCities(
+      {
+        homePrice: 600000,
+        applySchoolHomestead: true,
+        applyLocalHomestead: true,
+        mckinneyZone: 'misd',
+      },
+      'effective'
+    );
+
+    const frisco = all.find((c) => c.id === 'frisco')!;
+    expect(frisco.nominalRate).toBeCloseTo(1.677551, 4);
+    // Frisco $600k: ISD taxable 460k * 1.0194% + City taxable 480k * 0.425517% + County+Collin 600k * 0.232634%
+    const expectedFriscoTax =
+      460000 * (1.0194 / 100) + 480000 * (0.425517 / 100) + 600000 * (0.232634 / 100);
+    expect(frisco.annualTax).toBeCloseTo(expectedFriscoTax, 2);
+
+    // Richardson applies 10% ISD optional HS + $140k TX mandatory school HS
+    const richardson = all.find((c) => c.id === 'richardson')!;
+    const richIsdUnit = richardson.units.find((u) => u.category === 'isd')!;
+    expect(richIsdUnit.taxable).toBe(600000 - 60000 - 140000);
+
+    // Denton County 1% HS enforces $5,000 minimum deduction at $400k ($4k -> $5k min)
+    const dentonRaw = DFW_CITIES.find((c) => c.id === 'denton')!;
+    const denton400 = computeCityMetrics(dentonRaw, {
+      homePrice: 400000,
+      applySchoolHomestead: true,
+      applyLocalHomestead: true,
+      mckinneyZone: 'misd',
+    });
+    const dentonCountyUnit = denton400.units.find((u) => u.category === 'county')!;
+    expect(dentonCountyUnit.taxable).toBe(395000);
+  });
+
+  it('switches McKinney to North McKinney / Prosper ISD (1.8460% nominal)', () => {
+    const mckRaw = DFW_CITIES.find((c) => c.id === 'mckinney')!;
+    const misd = computeCityMetrics(mckRaw, {
+      homePrice: 600000,
+      applySchoolHomestead: true,
+      applyLocalHomestead: true,
+      mckinneyZone: 'misd',
+    });
+    const pisd = computeCityMetrics(mckRaw, {
+      homePrice: 600000,
+      applySchoolHomestead: true,
+      applyLocalHomestead: true,
+      mckinneyZone: 'pisd',
+    });
+    expect(misd.nominalRate).toBeCloseTo(1.679618, 4);
+    expect(pisd.nominalRate).toBeCloseTo(1.846018, 4);
+    expect(pisd.isdName).toContain('Prosper ISD');
+    expect(getColorForRate(1.35, false)).toBe('#059669');
+    expect(getColorForRate(2.25, true)).toBe('#e11d48');
+  });
+});

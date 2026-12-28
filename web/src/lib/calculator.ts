@@ -1,0 +1,539 @@
+import metros40Raw from '@data/metros_40.json';
+import decisionMatrix12Raw from '@data/decision_matrix_12.json';
+import type {
+  CareerMode,
+  DaycareInfo,
+  DecisionMatrix12Dataset,
+  DecisionMetroModel,
+  FilingStatus,
+  KidsCount,
+  Metros40Dataset,
+  ModelEngineRecord,
+  PillarKey,
+  PresetKey,
+  ScoredMetro,
+  WarningTier,
+  WeightMap,
+} from './types';
+
+export const METROS_40_DATA = metros40Raw as Metros40Dataset;
+export const DECISION_MATRIX_12_DATA = decisionMatrix12Raw as DecisionMatrix12Dataset;
+
+export const STATE_PUBLIC_R1: Record<string, number> = {
+  CA: 10,
+  TX: 9,
+  NC: 3,
+};
+
+export const MIT_FLOORS: Record<FilingStatus, readonly [number, number, number, number]> = {
+  single: [15150, 28036, 33103, 37608],
+  mfj: [28396, 34953, 39105, 43781],
+};
+
+export const PRESETS: Record<PresetKey, WeightMap> = {
+  balanced: { money: 30, home: 15, weather: 15, safety: 10, foodmpc: 10, career: 10, edu: 10 },
+  family:   { money: 25, home: 15, weather: 5,  safety: 15, foodmpc: 10, career: 10, edu: 20 },
+  money:    { money: 45, home: 20, weather: 5,  safety: 5,  foodmpc: 5,  career: 10, edu: 10 },
+  foodmpc:  { money: 25, home: 15, weather: 10, safety: 10, foodmpc: 25, career: 5,  edu: 10 },
+  career:   { money: 25, home: 10, weather: 10, safety: 10, foodmpc: 10, career: 25, edu: 10 },
+};
+
+export const PILLAR_LABELS: Record<PillarKey, string> = {
+  money: 'Money',
+  home: 'Home Value',
+  weather: 'Weather',
+  safety: 'Safety',
+  foodmpc: 'Food & Builds',
+  career: 'BLS Career',
+  edu: 'Education',
+};
+
+export const ALL_PILLAR_KEYS: readonly PillarKey[] = [
+  'money',
+  'home',
+  'weather',
+  'safety',
+  'foodmpc',
+  'career',
+  'edu',
+];
+
+const SHORT_METRO_META: Record<number, { id: string; name: string; isd: string }> = {
+  13: { id: 'dfw', name: 'Dallas-Fort Worth', isd: 'Frisco ISD' },
+  6:  { id: 'aus', name: 'Austin', isd: 'Round Rock ISD' },
+  32: { id: 'ral', name: 'Raleigh-Cary', isd: 'Wake County' },
+  9:  { id: 'clt', name: 'Charlotte', isd: 'Union County' },
+  37: { id: 'sat', name: 'San Antonio', isd: 'Boerne ISD' },
+  16: { id: 'hou', name: 'Houston', isd: 'Katy ISD' },
+  35: { id: 'sac', name: 'Sacramento', isd: 'Folsom-Cordova' },
+  38: { id: 'sd',  name: 'San Diego', isd: 'Poway USD' },
+  21: { id: 'la',  name: 'Los Angeles', isd: 'Irvine USD' },
+  39: { id: 'sf',  name: 'San Francisco', isd: 'San Ramon Valley' },
+  34: { id: 'riv', name: 'Riverside-IE', isd: 'Temecula Valley' },
+  40: { id: 'sj',  name: 'San Jose', isd: 'Cupertino / FUHSD' },
+};
+
+export const fmtUSD = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
+export function fmtSignedUSD(v: number): string {
+  return (v >= 0 ? '+' : '−') + fmtUSD.format(Math.abs(Math.round(v)));
+}
+
+/** 2026 IRS Rev. Proc. 2025-32 federal income tax brackets */
+export function calcFedTax2026(taxableIncome: number, filing: FilingStatus): number {
+  const x = Math.max(0, taxableIncome);
+  if (filing === 'single') {
+    return (
+      0.10 * Math.min(x, 12400) +
+      0.12 * Math.max(0, Math.min(x, 50400) - 12400) +
+      0.22 * Math.max(0, Math.min(x, 105700) - 50400) +
+      0.24 * Math.max(0, Math.min(x, 201775) - 105700) +
+      0.32 * Math.max(0, Math.min(x, 256225) - 201775) +
+      0.35 * Math.max(0, Math.min(x, 640600) - 256225) +
+      0.37 * Math.max(0, x - 640600)
+    );
+  }
+  return (
+    0.10 * Math.min(x, 24800) +
+    0.12 * Math.max(0, Math.min(x, 100800) - 24800) +
+    0.22 * Math.max(0, Math.min(x, 211400) - 100800) +
+    0.24 * Math.max(0, Math.min(x, 403550) - 211400) +
+    0.32 * Math.max(0, Math.min(x, 512450) - 403550) +
+    0.35 * Math.max(0, Math.min(x, 768700) - 512450) +
+    0.37 * Math.max(0, x - 768700)
+  );
+}
+
+/** Standard Excel PMT(rate, nper, pv) */
+export function calcPmt(monthlyRate: number, nper: number, pv: number): number {
+  if (monthlyRate === 0) return -pv / nper;
+  const factor = Math.pow(1 + monthlyRate, nper);
+  return (-pv * (monthlyRate * factor)) / (factor - 1);
+}
+
+export interface EngineScenarioOptions {
+  mode: CareerMode;
+  filing: FilingStatus;
+  useNewBuyerTax: boolean;
+  downPaymentPct?: number;
+  mortgageRate?: number;
+  includeFedFica?: boolean;
+  includeLocalTax?: boolean;
+  itemize?: boolean;
+  includeAutoGas?: boolean;
+  commuteDays?: number;
+}
+
+/**
+ * Exact TypeScript port of Model Engine (Auto-Calc) Tab 2 Homeownership formulas
+ * operating directly on a record from `data/metros_40.json` + U.S. benchmark.
+ */
+export function computeBuyerScenario(
+  metro: ModelEngineRecord,
+  benchmark: ModelEngineRecord,
+  opts: EngineScenarioOptions
+): { monthlyPiti: number; realLeftover: number; nonHRPP: number } {
+  const downPct = opts.downPaymentPct ?? 0.2;
+  const mortRate = opts.mortgageRate ?? 0.0641;
+  const includeFedFica = opts.includeFedFica ?? true;
+  const includeLocalTax = opts.includeLocalTax ?? true;
+  const itemize = opts.itemize ?? true;
+  const includeAutoGas = opts.includeAutoGas ?? true;
+  const commuteDays = opts.commuteDays ?? 5;
+
+  const propTaxRate = opts.useNewBuyerTax ? metro.PropTax_NewBuyer : metro.PropTax_StateAvg;
+
+  const inc =
+    opts.mode === 'hh' ? metro.Inc_HH : opts.mode === 'swe' ? metro.Inc_SWE : metro.Inc_Dual;
+  const ficaRate =
+    opts.mode === 'hh' ? metro.FICA_HH : opts.mode === 'swe' ? metro.FICA_SWE : metro.FICA_Dual;
+
+  const stateRate =
+    opts.filing === 'single'
+      ? opts.mode === 'hh'
+        ? metro.StS_HH
+        : opts.mode === 'swe'
+          ? metro.StS_SWE
+          : metro.StS_Dual
+      : opts.mode === 'hh'
+        ? metro.StM_HH
+        : opts.mode === 'swe'
+          ? metro.StM_SWE
+          : metro.StM_Dual;
+
+  const stateLocRate = stateRate + (includeLocalTax ? metro.LocalTax : 0);
+
+  const stdDed = opts.filing === 'single' ? 16100 : 32200;
+  let fedDed = stdDed;
+  if (itemize) {
+    const mortInt = Math.min(metro.HomePrice * (1 - downPct), 750000) * mortRate;
+    const salt = Math.min(40400, inc * stateLocRate + metro.HomePrice * propTaxRate);
+    fedDed = Math.max(stdDed, mortInt + salt);
+  }
+
+  const taxableInc = Math.max(0, inc - fedDed);
+  const fedActTax = calcFedTax2026(taxableInc, opts.filing);
+  const fedFicaRate = includeFedFica ? fedActTax / inc + ficaRate : 0;
+  const takeHome = inc * (1 - fedFicaRate - stateLocRate);
+
+  const annHomeIns = metro.HomePrice * metro.Structure_Share * metro.HomeInsRate;
+  const monthlyPiti =
+    calcPmt(mortRate / 12, 360, -metro.HomePrice * (1 - downPct)) +
+    (metro.HomePrice * propTaxRate) / 12 +
+    annHomeIns / 12;
+
+  const cars = opts.mode === 'dual' ? 2 : 1;
+  const commuteCost = includeAutoGas
+    ? cars * (metro.AutoIns + (commuteDays / 5) * 291 * metro.GasPrice)
+    : 0;
+
+  const annPitiUtil =
+    monthlyPiti * 12 + ((0.05 * benchmark.Inc_HH) / (benchmark.RPP_U / 100)) * (metro.RPP_U / 100);
+
+  const nonHRatio =
+    (0.5 * metro.RPP_G + 0.5 * metro.RPP_O) / (0.5 * benchmark.RPP_G + 0.5 * benchmark.RPP_O);
+  const realLeftover = (takeHome - annPitiUtil - commuteCost) / nonHRatio;
+
+  return {
+    monthlyPiti,
+    realLeftover,
+    nonHRPP: nonHRatio * 100,
+  };
+}
+
+// ============================================================================
+// Exact v3.7 7-Pillar Scoring Curves (parity-verified vs legacy HTML & Excel)
+// ============================================================================
+
+export function calcMoneyScore(leftover: number): number {
+  if (leftover < 0) {
+    return Math.max(
+      -100,
+      -Math.round(50 * Math.pow(Math.abs(leftover) / 30000, 1.5) * 10) / 10
+    );
+  }
+  const num = Math.log10(leftover + 25000) - Math.log10(25000);
+  const den = Math.log10(175000) - Math.log10(25000);
+  return Math.min(100, Math.round(((100 * num) / den) * 10) / 10);
+}
+
+export function calcHomeValueScore(pricePerSqFt: number): number {
+  return Math.max(10, Math.min(98, Math.round(100 * (1 - (pricePerSqFt - 150) / 1050) * 10) / 10));
+}
+
+export function calcCitySafetyScore(cityCrimePer100k: number): number {
+  return Math.max(10, Math.min(95, Math.round((100 - (cityCrimePer100k - 180) / 10) * 10) / 10));
+}
+
+export function calcSuburbSafetyScore(suburbCrimePer100k: number): number {
+  return Math.max(10, Math.min(99, Math.round((100 - (suburbCrimePer100k - 50) / 10) * 10) / 10));
+}
+
+export function calcFoodMpcScore(foodie: number, permits1k: number): number {
+  const fScore = Math.max(0, Math.min(100, (100 * (foodie - 40)) / (75 - 40)));
+  const pScore = Math.max(0, Math.min(100, 100 * (permits1k / 28.8)));
+  return Math.round((0.5 * fScore + 0.5 * pScore) * 10) / 10;
+}
+
+export function calcBlsCareerScore(jobs: number, lq: number): number {
+  const empScore = Math.max(
+    0,
+    Math.min(
+      100,
+      (100 * (Math.log10(jobs) - Math.log10(3000))) / (Math.log10(100000) - Math.log10(3000))
+    )
+  );
+  const lqScore = Math.max(
+    0,
+    Math.min(
+      100,
+      (100 * (Math.log10(lq) - Math.log10(0.2))) / (Math.log10(3.5) - Math.log10(0.2))
+    )
+  );
+  return Math.round((0.6 * empScore + 0.4 * lqScore) * 10) / 10;
+}
+
+export function calcRawEduScore(
+  nicheRank: number,
+  gradRate: number,
+  stateCode: string,
+  aplusPrice: number,
+  pctBach: number
+): number {
+  const nicheScore = Math.max(
+    0,
+    Math.min(
+      100,
+      100 - (80 * (Math.log10(nicheRank) - Math.log10(50))) / (Math.log10(2000) - Math.log10(50))
+    )
+  );
+  const gradScore = Math.max(0, Math.min(100, (100 * (gradRate - 0.85)) / 0.15));
+  const r1 = STATE_PUBLIC_R1[stateCode] ?? 3;
+  const uniScore = Math.min(100, 50 + (50 * Math.log10(r1 + 1)) / Math.log10(11));
+  const aplusScore = Math.max(
+    0,
+    Math.min(100, 100 * (Math.log10(3000000) - Math.log10(aplusPrice)))
+  );
+  const bachScore = Math.max(0, Math.min(100, (100 * (pctBach - 0.2)) / 0.4));
+  return (
+    Math.round(
+      (0.3 * nicheScore +
+        0.1 * gradScore +
+        0.2 * uniScore +
+        0.25 * aplusScore +
+        0.15 * bachScore) *
+        10
+    ) / 10
+  );
+}
+
+export function getMitFloor(filing: FilingStatus, kids: KidsCount): number {
+  return MIT_FLOORS[filing][kids];
+}
+
+export function getWarningTier(
+  leftVal: number,
+  filing: FilingStatus,
+  kids: KidsCount
+): WarningTier {
+  if (leftVal < -10000) return 'priced_out';
+  if (leftVal < 0) return 'small_deficit';
+  if (leftVal < getMitFloor(filing, kids)) return 'tight_budget';
+  return null;
+}
+
+export function getDaycareInfo(
+  metro: Pick<DecisionMetroModel, 'daycare1' | 'daycare2' | 'daycare3' | 'nonHRPP'>,
+  mode: CareerMode,
+  filing: FilingStatus,
+  kids: KidsCount
+): DaycareInfo {
+  if (kids === 0) return { nom: 0, real: 0, label: '$0 (0 kids)' };
+  if (mode === 'swe' && filing === 'mfj') {
+    return { nom: 0, real: 0, label: '$0 (Stay-at-home)' };
+  }
+  const nom = kids === 1 ? metro.daycare1 : kids === 2 ? metro.daycare2 : metro.daycare3;
+  const real = Math.round(nom / (metro.nonHRPP / 100));
+  const tag = kids === 1 ? '1 infant' : kids === 2 ? 'infant + pre-K' : 'inf + tod + pre-K';
+  return { nom, real, label: `${fmtUSD.format(nom)}/yr (${tag})` };
+}
+
+/** Coupled weight slider redistribution (always keeps active pillar sum = 100%) */
+export function setCoupledWeight(
+  currentWeights: WeightMap,
+  changedKey: PillarKey,
+  targetVal: number,
+  includeEdu: boolean
+): WeightMap {
+  const activeKeys: PillarKey[] = includeEdu
+    ? ['money', 'home', 'weather', 'safety', 'foodmpc', 'career', 'edu']
+    : ['money', 'home', 'weather', 'safety', 'foodmpc', 'career'];
+  const next: WeightMap = { ...currentWeights };
+  const v = Math.max(0, Math.min(100, Number.isFinite(targetVal) ? targetVal : 0));
+  const others = activeKeys.filter((k) => k !== changedKey);
+  const otherSum = others.reduce((acc, k) => acc + next[k], 0);
+  const rem = 100 - v;
+  next[changedKey] = v;
+  if (otherSum > 0.0001) {
+    for (const k of others) {
+      next[k] = next[k] * (rem / otherSum);
+    }
+  } else if (others.length > 0) {
+    for (const k of others) {
+      next[k] = rem / others.length;
+    }
+  }
+  return next;
+}
+
+export function normalizeWeights(weights: WeightMap, includeEdu: boolean): WeightMap {
+  const activeKeys: PillarKey[] = includeEdu
+    ? ['money', 'home', 'weather', 'safety', 'foodmpc', 'career', 'edu']
+    : ['money', 'home', 'weather', 'safety', 'foodmpc', 'career'];
+  const next: WeightMap = { ...weights };
+  const sum = activeKeys.reduce((acc, k) => acc + next[k], 0);
+  if (sum <= 0) {
+    for (const k of activeKeys) next[k] = 100 / activeKeys.length;
+  } else if (Math.abs(sum - 100) > 0.001) {
+    for (const k of activeKeys) next[k] = (next[k] / sum) * 100;
+  }
+  if (!includeEdu) next.edu = 0;
+  return next;
+}
+
+/** Build the 12 CA/TX/NC target metros directly from `data/metros_40.json` + `data/decision_matrix_12.json` */
+export function buildDecisionMetros(): DecisionMetroModel[] {
+  const benchmark = METROS_40_DATA.benchmark;
+  const engineByRow = new Map<number, ModelEngineRecord>();
+  for (const m of METROS_40_DATA.metros) {
+    engineByRow.set(m.engine_row, m);
+  }
+
+  const modes: CareerMode[] = ['dual', 'swe', 'hh'];
+  const filings: FilingStatus[] = ['mfj', 'single'];
+
+  return DECISION_MATRIX_12_DATA.metros.map((dm) => {
+    const eng = engineByRow.get(dm.engine_row);
+    if (!eng) {
+      throw new Error(`Missing Model Engine row ${dm.engine_row} for ${dm.metro_area}`);
+    }
+    const meta = SHORT_METRO_META[dm.engine_row] ?? {
+      id: dm.metro_area.toLowerCase().slice(0, 3),
+      name: dm.metro_area,
+      isd: dm.flagship_suburb,
+    };
+
+    const leftNB = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const leftSA = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+
+    let pitiNB = 0;
+    let pitiSA = 0;
+    let nonHRPP = eng.T2_NonHRPP;
+
+    for (const mode of modes) {
+      for (const filing of filings) {
+        const key: `${CareerMode}_${FilingStatus}` = `${mode}_${filing}`;
+        const nb = computeBuyerScenario(eng, benchmark, {
+          mode,
+          filing,
+          useNewBuyerTax: true,
+        });
+        const sa = computeBuyerScenario(eng, benchmark, {
+          mode,
+          filing,
+          useNewBuyerTax: false,
+        });
+        leftNB[key] = Math.round(nb.realLeftover);
+        leftSA[key] = Math.round(sa.realLeftover);
+        if (mode === 'dual' && filing === 'mfj') {
+          pitiNB = Math.round(nb.monthlyPiti);
+          pitiSA = Math.round(sa.monthlyPiti);
+          nonHRPP = Math.round(nb.nonHRPP * 100) / 100;
+        }
+      }
+    }
+
+    return {
+      id: meta.id,
+      engineRow: dm.engine_row,
+      name: meta.name,
+      fullName: dm.metro_area,
+      st: dm.state,
+      isd: meta.isd,
+      suburbName: dm.flagship_suburb,
+      cityCrime: dm.fbi_violent_crime_per_100k,
+      suburbCrime: dm.suburb_fbi_crime_per_100k,
+      clin: eng.Inc_Clin,
+      homePrice: eng.HomePrice,
+      pitiNB,
+      pitiSA,
+      propTaxNB: Math.round(eng.PropTax_NewBuyer * 10000) / 100,
+      propTaxSA: Math.round(eng.PropTax_StateAvg * 10000) / 100,
+      nonHRPP,
+      daycare1: eng.Daycare_1Kid,
+      daycare2: eng.Daycare_2Kids,
+      daycare3: eng.Daycare_3Kids,
+      leftNB,
+      leftSA,
+      home: calcHomeValueScore(dm.median_price_per_sqft),
+      weather: dm.camelot_climate_idx,
+      safety: calcCitySafetyScore(dm.fbi_violent_crime_per_100k),
+      safetySuburb: calcSuburbSafetyScore(dm.suburb_fbi_crime_per_100k),
+      foodie: dm.wallethub_foodie_score,
+      permits: dm.census_new_permits_per_1k,
+      jobs: dm.bls_swe_jobs,
+      lq: dm.bls_swe_location_quotient,
+      nicheRk: dm.niche_district_rank,
+      gradRt: dm.district_hs_grad_rate,
+      inStatePublicR1: dm.in_state_public_r1_unis,
+      aplusPrice: dm.a_plus_suburb_median_home,
+      pctBach: dm.acs_pct_bachelors_plus,
+      foodmpc: calcFoodMpcScore(dm.wallethub_foodie_score, dm.census_new_permits_per_1k),
+      career: calcBlsCareerScore(dm.bls_swe_jobs, dm.bls_swe_location_quotient),
+      rawEdu: calcRawEduScore(
+        dm.niche_district_rank,
+        dm.district_hs_grad_rate,
+        dm.state,
+        dm.a_plus_suburb_median_home,
+        dm.acs_pct_bachelors_plus
+      ),
+      tradeOffNote: dm.trade_off_note,
+    };
+  });
+}
+
+export const ALL_DECISION_METROS: DecisionMetroModel[] = buildDecisionMetros();
+
+export interface ScoreMatrixParams {
+  metros?: DecisionMetroModel[];
+  mode: CareerMode;
+  filing: FilingStatus;
+  kids: KidsCount;
+  useNewBuyerTax: boolean;
+  useSuburbSafety: boolean;
+  includeNC: boolean;
+  includeEdu: boolean;
+  weights: WeightMap;
+}
+
+export function scoreDecisionMetros(params: ScoreMatrixParams): ScoredMetro[] {
+  const source = params.metros ?? ALL_DECISION_METROS;
+  const norm = normalizeWeights(params.weights, params.includeEdu);
+  const leftKey: `${CareerMode}_${FilingStatus}` = `${params.mode}_${params.filing}`;
+  const mitFloor = getMitFloor(params.filing, params.kids);
+
+  const pool = params.includeNC ? source : source.filter((m) => m.st !== 'NC');
+
+  return pool
+    .map((m) => {
+      const dc = getDaycareInfo(m, params.mode, params.filing, params.kids);
+      const baseLeft = (params.useNewBuyerTax ? m.leftNB : m.leftSA)[leftKey];
+      const piti = params.useNewBuyerTax ? m.pitiNB : m.pitiSA;
+      const propTax = params.useNewBuyerTax ? m.propTaxNB : m.propTaxSA;
+      const leftVal = baseLeft - dc.real;
+      const moneyScore = calcMoneyScore(leftVal);
+      const eduNorm = m.rawEdu;
+      const safetyUsed = params.useSuburbSafety ? m.safetySuburb : m.safety;
+
+      const parts: WeightMap = {
+        money: moneyScore * (norm.money / 100),
+        home: m.home * (norm.home / 100),
+        weather: m.weather * (norm.weather / 100),
+        safety: safetyUsed * (norm.safety / 100),
+        foodmpc: m.foodmpc * (norm.foodmpc / 100),
+        career: m.career * (norm.career / 100),
+        edu: params.includeEdu ? eduNorm * (norm.edu / 100) : 0,
+      };
+
+      const total = Math.max(
+        0,
+        parts.money +
+          parts.home +
+          parts.weather +
+          parts.safety +
+          parts.foodmpc +
+          parts.career +
+          parts.edu
+      );
+
+      return {
+        ...m,
+        dc,
+        piti,
+        propTax,
+        leftVal,
+        moneyScore,
+        eduNorm,
+        safetyUsed,
+        warningTier: getWarningTier(leftVal, params.filing, params.kids),
+        mitFloor,
+        parts,
+        total,
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+}

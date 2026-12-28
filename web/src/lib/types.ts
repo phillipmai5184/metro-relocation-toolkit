@@ -1,0 +1,219 @@
+export type CareerMode = 'dual' | 'swe' | 'hh';
+export type FilingStatus = 'mfj' | 'single';
+export type KidsCount = 0 | 1 | 2 | 3;
+
+export type PillarKey =
+  | 'money'
+  | 'home'
+  | 'weather'
+  | 'safety'
+  | 'foodmpc'
+  | 'career'
+  | 'edu';
+
+export type WeightMap = Record<PillarKey, number>;
+
+export type PresetKey = 'balanced' | 'family' | 'money' | 'foodmpc' | 'career';
+
+export type WarningTier = 'priced_out' | 'small_deficit' | 'tight_budget' | null;
+
+export interface ModelEngineRecord {
+  engine_row: number;
+  GeoFIPS: string;
+  MSA: string;
+  State: string;
+  Pop2025: number;
+  Inc_HH: number;
+  Inc_SWE: number;
+  Inc_Clin: number;
+  Inc_Dual: number;
+  HomePrice: number;
+  PropTax: number;
+  HomeInsRate: number;
+  SalesTax: number;
+  AutoIns: number;
+  GasPrice: number;
+  LocalTax: number;
+  FICA_HH: number;
+  FICA_SWE: number;
+  FICA_Clin: number;
+  FICA_Dual: number;
+  StS_HH: number;
+  StM_HH: number;
+  StS_SWE: number;
+  StM_SWE: number;
+  StS_Clin: number;
+  StM_Clin: number;
+  StS_Dual: number;
+  StM_Dual: number;
+  RPP_All: number;
+  RPP_H: number;
+  RPP_U: number;
+  RPP_G: number;
+  RPP_O: number;
+  T1_MonthlyPITI: number;
+  T1_BuyerLeft: number;
+  T2_NonHRPP: number;
+  Daycare_1Kid: number;
+  Daycare_2Kids: number;
+  Daycare_3Kids: number;
+  PropTax_StateAvg: number;
+  PropTax_NewBuyer: number;
+  Structure_Share: number;
+}
+
+export interface Metros40Dataset {
+  metadata: {
+    version: string;
+    metro_count: number;
+  };
+  benchmark: ModelEngineRecord;
+  metros: ModelEngineRecord[];
+}
+
+export interface DecisionMatrixRow {
+  matrix_row: number;
+  engine_row: number;
+  metro_area: string;
+  state: string;
+  live_real_leftover: number;
+  median_price_per_sqft: number;
+  camelot_climate_idx: number;
+  fbi_violent_crime_per_100k: number;
+  wallethub_foodie_score: number;
+  census_new_permits_per_1k: number;
+  bls_swe_jobs: number;
+  bls_swe_location_quotient: number;
+  niche_district_rank: number;
+  district_hs_grad_rate: number;
+  in_state_public_r1_unis: number;
+  a_plus_suburb_median_home: number;
+  acs_pct_bachelors_plus: number;
+  money_score: number;
+  home_value_score: number;
+  weather_score: number;
+  safety_score: number;
+  food_new_builds_score: number;
+  bls_career_score: number;
+  raw_edu_score: number;
+  edu_score: number;
+  weighted_score: number;
+  sort_key: number;
+  trade_off_note: string;
+  flagship_suburb: string;
+  suburb_fbi_crime_per_100k: number;
+  in_state_flagship_tuition_fees: number;
+}
+
+export interface DecisionMatrix12Dataset {
+  metadata: {
+    version: string;
+    metro_count: number;
+    default_weights: Record<string, number>;
+  };
+  metros: DecisionMatrixRow[];
+}
+
+export interface DecisionMetroModel {
+  id: string;
+  engineRow: number;
+  name: string;
+  fullName: string;
+  st: string;
+  isd: string;
+  suburbName: string;
+  cityCrime: number;
+  suburbCrime: number;
+  clin: number;
+  homePrice: number;
+  pitiNB: number;
+  pitiSA: number;
+  propTaxNB: number;
+  propTaxSA: number;
+  nonHRPP: number;
+  daycare1: number;
+  daycare2: number;
+  daycare3: number;
+  leftNB: Record<`${CareerMode}_${FilingStatus}`, number>;
+  leftSA: Record<`${CareerMode}_${FilingStatus}`, number>;
+  home: number;
+  weather: number;
+  safety: number;
+  safetySuburb: number;
+  foodie: number;
+  permits: number;
+  jobs: number;
+  lq: number;
+  nicheRk: number;
+  gradRt: number;
+  inStatePublicR1: number;
+  aplusPrice: number;
+  pctBach: number;
+  foodmpc: number;
+  career: number;
+  rawEdu: number;
+  tradeOffNote: string;
+}
+
+export interface DaycareInfo {
+  nom: number;
+  real: number;
+  label: string;
+}
+
+export interface ScoredMetro extends DecisionMetroModel {
+  dc: DaycareInfo;
+  piti: number;
+  propTax: number;
+  leftVal: number;
+  moneyScore: number;
+  eduNorm: number;
+  safetyUsed: number;
+  warningTier: WarningTier;
+  mitFloor: number;
+  parts: WeightMap;
+  total: number;
+}
+
+export interface DfwCityRaw {
+  id: string;
+  name: string;
+  county: 'Collin' | 'Denton' | 'Dallas' | 'Tarrant';
+  isdName: string;
+  lat: number;
+  lng: number;
+  labelOffset?: [number, number];
+  cityRate: number;
+  cityHsPct: number;
+  isdRate: number;
+  isdHsPct: number;
+  countyRate: number;
+  countyHsPct: number;
+  hospitalRate: number;
+  hospitalName: string;
+  hospitalHsPct: number;
+  collegeRate: number;
+  collegeName: string;
+  collegeHsPct: number;
+  waterRate: number;
+  waterName: string;
+}
+
+export interface DfwTaxRatesDataset {
+  metadata: {
+    version: string;
+    tax_year: number;
+    city_count: number;
+    county_counts: Record<string, number>;
+    texas_school_homestead_exemption: number;
+    local_pct_homestead_min_deduction: number;
+    default_home_price: number;
+    special_zones: Array<{
+      city_id: string;
+      zone_id: string;
+      isdName: string;
+      isdRate: number;
+    }>;
+  };
+  cities: DfwCityRaw[];
+}
