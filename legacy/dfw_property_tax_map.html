@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DFW 2026 Property Tax Rate Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom Leaflet marker pills */
+    .tax-marker-wrap {
+      background: transparent;
+      border: none;
+    }
+    .tax-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #ffffff;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.28);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      transform: translate(-50%, -50%);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .tax-pill:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+      z-index: 900;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.38);
+    }
+    .tax-pill.selected {
+      transform: translate(-50%, -50%) scale(1.14);
+      border-color: #0f172a;
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.2), 0 6px 14px rgba(15, 23, 42, 0.42);
+    }
+    .tax-pill.compare {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35), 0 4px 10px rgba(15, 23, 42, 0.35);
+    }
+    .tax-pill .city-lbl {
+      font-weight: 600;
+      opacity: 0.95;
+    }
+    .tax-pill .val-lbl {
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.22);
+      padding: 1px 4px;
+      border-radius: 9999px;
+    }
+    .leaflet-container {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #e2e8f0;
+    }
+    input[type="range"] {
+      accent-color: #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 sm:py-5 space-y-4">
+
+    <!-- Header & Top KPIs -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+              DFW 2026 Property Tax Rate Map
+            </h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              23 Cities · 4 Counties
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Adopted 2026 combined rates per $100 valuation across Collin, Denton, Dallas &amp; Tarrant counties — including Texas $140k school homestead &amp; local percentage exemptions.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+          <div class="bg-emerald-50 border border-emerald-200/80 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-emerald-800">Lowest (Filtered)</div>
+            <div id="kpi-lowest-val" class="text-base font-extrabold text-emerald-900 tabular-nums">—</div>
+            <div id="kpi-lowest-city" class="text-[11px] text-emerald-700 truncate">—</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200/80 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-rose-800">Highest (Filtered)</div>
+            <div id="kpi-highest-val" class="text-base font-extrabold text-rose-900 tabular-nums">—</div>
+            <div id="kpi-highest-city" class="text-[11px] text-rose-700 truncate">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-slate-600">Annual Bill Spread</div>
+            <div id="kpi-spread-val" class="text-base font-extrabold text-slate-900 tabular-nums">—</div>
+            <div id="kpi-spread-sub" class="text-[11px] text-slate-500 tabular-nums">—</div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200/80 rounded-xl px-3 py-2">
+            <div class="text-[11px] font-medium text-blue-800">Frisco vs. Mesquite</div>
+            <div id="kpi-bench-val" class="text-base font-extrabold text-blue-900 tabular-nums">—</div>
+            <div id="kpi-bench-sub" class="text-[11px] text-blue-700 tabular-nums">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Control Bar -->
+      <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Home Price Slider -->
+        <div class="lg:col-span-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="price-slider" class="text-xs font-semibold text-slate-700">
+              Assessed Home Value
+            </label>
+            <span id="price-display" class="text-sm font-extrabold text-slate-900 tabular-nums">$600,000</span>
+          </div>
+          <input
+            id="price-slider"
+            type="range"
+            min="300000"
+            max="1200000"
+            step="25000"
+            value="600000"
+            class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer"
+          />
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-price="450000" class="price-preset px-2 py-0.5 text-[11px] font-semibold rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">$450k</button>
+              <button type="button" data-price="600000" class="price-preset px-2 py-0.5 text-[11px] font-semibold rounded-md border border-slate-900 bg-slate-900 text-white transition">$600k</button>
+              <button type="button" data-price="750000" class="price-preset px-2 py-0.5 text-[11px] font-semibold rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">$750k</button>
+              <button type="button" data-price="900000" class="price-preset px-2 py-0.5 text-[11px] font-semibold rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">$900k</button>
+            </div>
+            <span class="text-[11px] text-slate-400 tabular-nums">$300k–$1.2M</span>
+          </div>
+        </div>
+
+        <!-- Homestead Toggles -->
+        <div class="lg:col-span-4 flex flex-wrap sm:flex-nowrap gap-2.5">
+          <label class="flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 cursor-pointer select-none transition">
+            <input id="toggle-school-hs" type="checkbox" checked class="w-4 h-4 rounded accent-slate-900 cursor-pointer" />
+            <div>
+              <div class="text-xs font-bold text-slate-800">$140k School HS</div>
+              <div class="text-[11px] text-slate-500">TX ISD exemption</div>
+            </div>
+          </label>
+          <label class="flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 cursor-pointer select-none transition">
+            <input id="toggle-local-hs" type="checkbox" checked class="w-4 h-4 rounded accent-slate-900 cursor-pointer" />
+            <div>
+              <div class="text-xs font-bold text-slate-800">Local % HS</div>
+              <div class="text-[11px] text-slate-500">City &amp; county % off</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Metric Mode Switch -->
+        <div class="lg:col-span-4 space-y-1.5">
+          <div class="text-xs font-semibold text-slate-700">Map Marker Metric</div>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button type="button" data-metric="effective" class="metric-btn px-2.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">
+              Effective %
+            </button>
+            <button type="button" data-metric="nominal" class="metric-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              Nominal %
+            </button>
+            <button type="button" data-metric="annual" class="metric-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              Annual $
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- County Filter + Search -->
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div id="county-pills" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-county="All" class="county-btn px-3 py-1.5 text-xs font-bold rounded-full bg-slate-900 text-white transition">All (23)</button>
+          <button type="button" data-county="Collin" class="county-btn px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Collin (6)</button>
+          <button type="button" data-county="Denton" class="county-btn px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Denton (4)</button>
+          <button type="button" data-county="Dallas" class="county-btn px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Dallas (7)</button>
+          <button type="button" data-county="Tarrant" class="county-btn px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Tarrant (6)</button>
+        </div>
+
+        <div class="relative w-full sm:w-64">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Filter city or ISD..."
+            class="w-full pl-3 pr-8 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-400"
+          />
+          <button id="clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1" aria-label="Clear search">
+            ×
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace: Map + Inspector -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left: Interactive Leaflet Map + Structural Explainer -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm relative">
+          <!-- Map Overlay Controls -->
+          <div class="absolute top-3 right-3 z-[500] flex items-center gap-1.5">
+            <div class="inline-flex bg-white/95 backdrop-blur border border-slate-200 rounded-lg p-0.5 shadow-sm">
+              <button type="button" id="basemap-gray" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-slate-900 text-white transition">Light</button>
+              <button type="button" id="basemap-street" class="px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">Streets</button>
+            </div>
+            <button type="button" id="btn-reset-view" class="px-2.5 py-1.5 text-[11px] font-bold bg-white/95 backdrop-blur border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 shadow-sm transition">
+              Reset View
+            </button>
+          </div>
+
+          <!-- Leaflet Map Container (Explicit Pixel Height) -->
+          <div id="map" class="w-full h-[460px] lg:h-[580px]"></div>
+
+          <!-- Legend Bar -->
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="legend-title" class="font-bold text-slate-700">Effective Rate:</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span><span id="leg-1">&le; 1.38%</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span><span id="leg-2">1.39–1.54%</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span><span id="leg-3">1.55–1.74%</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span><span id="leg-4">1.75–1.89%</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span><span id="leg-5">&ge; 1.90%</span></span>
+            </div>
+            <span class="text-slate-500">Click any city pill to inspect breakdown</span>
+          </div>
+        </div>
+
+        <!-- Why Rates Vary Across Counties Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-sm font-bold text-slate-900">Why the County Line Creates a ~0.30%–0.36% Floor Gap</h2>
+            <span class="text-[11px] font-semibold text-slate-500">2026 Base Stack (before City &amp; ISD)</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+              <div class="font-bold text-emerald-900">Denton County</div>
+              <div class="text-lg font-extrabold text-emerald-700 tabular-nums mt-0.5">0.1834%</div>
+              <div class="text-[11px] text-emerald-800/80 mt-0.5">No county hospital or college district</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/70">
+              <div class="font-bold text-teal-900">Collin County</div>
+              <div class="text-lg font-extrabold text-teal-700 tabular-nums mt-0.5">0.2326%</div>
+              <div class="text-[11px] text-teal-800/80 mt-0.5">County 0.151% + Collin Coll. 0.081% (no hospital)</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70">
+              <div class="font-bold text-amber-900">Tarrant County</div>
+              <div class="text-lg font-extrabold text-amber-700 tabular-nums mt-0.5">0.465–0.492%</div>
+              <div class="text-[11px] text-amber-800/80 mt-0.5">Includes JPS Hospital (0.159%) + TCC + TRWD</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/70">
+              <div class="font-bold text-rose-900">Dallas County</div>
+              <div class="text-lg font-extrabold text-rose-700 tabular-nums mt-0.5">0.5432%</div>
+              <div class="text-[11px] text-rose-800/80 mt-0.5">Includes Parkland (0.212%) + Dallas Coll. (20% HS)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: City Inspector & Head-to-Head Compare -->
+      <aside class="lg:col-span-5 space-y-4">
+
+        <!-- Selected City Breakdown Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="ins-city-name" class="text-xl font-extrabold text-slate-900">Frisco</h2>
+                <span id="ins-county-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Collin County</span>
+              </div>
+              <div id="ins-isd-name" class="text-xs text-slate-500 mt-0.5">Frisco ISD</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] font-medium text-slate-500">Rank (Lowest to Highest)</div>
+              <div id="ins-rank" class="text-sm font-extrabold text-slate-900 tabular-nums">#3 of 23</div>
+            </div>
+          </div>
+
+          <!-- Special McKinney ISD Switcher (shown only when McKinney is selected) -->
+          <div id="mckinney-zone-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200/80 space-y-2">
+            <div class="text-xs font-bold text-amber-900">McKinney School District Split</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="mck-zone-misd" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 text-white transition">
+                McKinney ISD (1.680%)
+              </button>
+              <button type="button" id="mck-zone-pisd" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-white text-amber-900 border border-amber-300 hover:bg-amber-100 transition">
+                North / Prosper ISD (1.846%)
+              </button>
+            </div>
+            <p class="text-[11px] text-amber-800">
+              North McKinney master-planned communities like Aster Park &amp; Highland Lakes sit in Prosper ISD (1.2011%) with zero MUD/PID.
+            </p>
+          </div>
+
+          <!-- Special Celina MUD/PID Warning (shown only when Celina is selected) -->
+          <div id="celina-mud-box" class="hidden p-3 rounded-xl bg-orange-50 border border-orange-200/80 text-xs text-orange-900">
+            <span class="font-bold">Base Rate Shown (No MUD/PID):</span> Celina's base stack is 2.0131%, but many new master-planned communities add Municipal Utility District (MUD) or Public Improvement District (PID) assessments pushing total effective rates to <span class="font-bold">2.50%–2.82%</span>.
+          </div>
+
+          <!-- 4 Primary Metrics -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-[11px] font-medium text-slate-500">Effective Rate</div>
+              <div id="ins-eff-rate" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">—</div>
+              <div class="text-[11px] text-slate-500 tabular-nums">Nominal: <span id="ins-nom-rate" class="font-semibold text-slate-700">—</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900 text-white">
+              <div class="text-[11px] font-medium text-slate-300">Estimated Annual Tax</div>
+              <div id="ins-annual-tax" class="text-xl font-extrabold tabular-nums mt-0.5">—</div>
+              <div class="text-[11px] text-slate-300 tabular-nums"><span id="ins-monthly-tax" class="font-semibold text-white">—</span> / month</div>
+            </div>
+          </div>
+
+          <!-- Stacked Rate Composition Bar -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-bold text-slate-700">Nominal Rate Composition</span>
+              <span id="ins-hs-summary" class="text-slate-500">20% City HS</span>
+            </div>
+            <div id="ins-stack-bar" class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100"></div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-blue-600"></span>ISD</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-500"></span>City</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-500"></span>County</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-rose-500"></span>Hospital</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-purple-500"></span>College/Water</span>
+            </div>
+          </div>
+
+          <!-- Itemized Taxing Unit Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-left text-[11px] text-slate-500">
+                  <th class="py-1.5 font-semibold">Taxing Unit</th>
+                  <th class="py-1.5 font-semibold text-right">Rate</th>
+                  <th class="py-1.5 font-semibold text-right">Taxable</th>
+                  <th class="py-1.5 font-semibold text-right">Annual</th>
+                </tr>
+              </thead>
+              <tbody id="ins-unit-rows" class="divide-y divide-slate-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Head-to-Head Comparison Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Head-to-Head Comparison</h3>
+            <span class="text-[11px] text-blue-600 font-semibold">Blue ring on map</span>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs">
+            <div class="flex-1 px-3 py-2 rounded-lg bg-slate-100 font-bold text-slate-900 truncate" id="cmp-city-a">Frisco</div>
+            <span class="text-slate-400 font-bold">vs.</span>
+            <select id="compare-select" aria-label="Compare with city" class="flex-1 px-2.5 py-2 rounded-lg bg-white border border-slate-300 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+            </select>
+          </div>
+
+          <div id="cmp-result-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="cmp-headline" class="text-xs font-semibold text-slate-700">—</span>
+              <span id="cmp-annual-diff" class="text-base font-extrabold tabular-nums">—</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/80 text-center">
+              <div>
+                <div class="text-[10px] text-slate-500 uppercase font-semibold">Rate Gap</div>
+                <div id="cmp-rate-diff" class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">—</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500 uppercase font-semibold">Monthly Diff</div>
+                <div id="cmp-monthly-diff" class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">—</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500 uppercase font-semibold">10-Yr Diff</div>
+                <div id="cmp-tenyr-diff" class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <!-- Full Sortable Comparison Table -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">All DFW Cities — 2026 Property Tax Comparison</h2>
+          <p class="text-xs text-slate-500">Click any column header to sort, or click a row to focus that city on the map.</p>
+        </div>
+        <span id="table-count" class="text-xs font-semibold text-slate-500 tabular-nums">Showing 23 cities</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-left text-[11px] uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-4 py-2.5 cursor-pointer hover:text-slate-900 select-none" data-sort="name">City <span class="sort-ind"></span></th>
+              <th class="px-3 py-2.5">County</th>
+              <th class="px-3 py-2.5">Primary ISD</th>
+              <th class="px-3 py-2.5 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="nominalRate">Nominal Rate <span class="sort-ind"></span></th>
+              <th class="px-3 py-2.5 text-right">City HS</th>
+              <th class="px-3 py-2.5 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="effectiveRate">Effective Rate <span class="sort-ind"></span></th>
+              <th class="px-3 py-2.5 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="annualTax">Annual Tax <span class="sort-ind"></span></th>
+              <th class="px-4 py-2.5 text-right">Monthly</th>
+            </tr>
+          </thead>
+          <tbody id="city-table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+        </table>
+      </div>
+      <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+        <strong>Data Notes:</strong> Rates reflect adopted 2026 combined rates per $100 valuation from Collin, Denton, Dallas, and Tarrant appraisal/tax offices. School homestead applies the $140,000 Texas ISD exemption (plus Richardson ISD's 10% local optional ISD exemption). Local % homestead applies city/town optional exemptions (minimum $5,000 where offered), Denton County's 1% ($5,000 min), and Dallas County / Parkland / Dallas College's 20% exemptions. Excludes special MUD/PID/MMD assessments in specific master-planned communities.
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Tool-verified 2026 DFW property tax rates & coordinates
+      const CITIES = [
+        {
+          id: 'grapevine', name: 'Grapevine', county: 'Tarrant', isdName: 'Grapevine-Colleyville ISD',
+          lat: 32.9343, lng: -97.0744, labelOffset: [0, 14],
+          cityRate: 0.226817, cityHsPct: 0.20,
+          isdRate: 0.868600, isdHsPct: 0,
+          countyRate: 0.186000, countyHsPct: 0,
+          hospitalRate: 0.159000, hospitalName: 'JPS Hospital', hospitalHsPct: 0,
+          collegeRate: 0.120000, collegeName: 'Tarrant County College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'flower_mound', name: 'Flower Mound', county: 'Denton', isdName: 'Lewisville ISD',
+          lat: 33.0100, lng: -97.1000,
+          cityRate: 0.387277, cityHsPct: 0.20,
+          isdRate: 1.077800, isdHsPct: 0,
+          countyRate: 0.183394, countyHsPct: 0.01,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0, collegeName: '', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'frisco', name: 'Frisco', county: 'Collin', isdName: 'Frisco ISD',
+          lat: 33.1500, lng: -96.8200,
+          cityRate: 0.425517, cityHsPct: 0.20,
+          isdRate: 1.019400, isdHsPct: 0,
+          countyRate: 0.151414, countyHsPct: 0,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0.081220, collegeName: 'Collin College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'mckinney', name: 'McKinney', county: 'Collin', isdName: 'McKinney ISD',
+          lat: 33.1976, lng: -96.6153,
+          cityRate: 0.412284, cityHsPct: 0,
+          isdRate: 1.034700, isdHsPct: 0,
+          countyRate: 0.151414, countyHsPct: 0,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0.081220, collegeName: 'Collin College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'southlake', name: 'Southlake', county: 'Tarrant', isdName: 'Carroll ISD',
+          lat: 32.9412, lng: -97.1342, labelOffset: [-6, -12],
+          cityRate: 0.290000, cityHsPct: 0.20,
+          isdRate: 0.926900, isdHsPct: 0,
+          countyRate: 0.186000, countyHsPct: 0,
+          hospitalRate: 0.159000, hospitalName: 'JPS Hospital', hospitalHsPct: 0,
+          collegeRate: 0.120000, collegeName: 'Tarrant County College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'lewisville', name: 'Lewisville', county: 'Denton', isdName: 'Lewisville ISD',
+          lat: 33.0462, lng: -96.9942,
+          cityRate: 0.436381, cityHsPct: 0,
+          isdRate: 1.077800, isdHsPct: 0,
+          countyRate: 0.183394, countyHsPct: 0.01,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0, collegeName: '', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'plano', name: 'Plano', county: 'Collin', isdName: 'Plano ISD',
+          lat: 33.0502, lng: -96.7487,
+          cityRate: 0.437600, cityHsPct: 0.20,
+          isdRate: 1.032750, isdHsPct: 0,
+          countyRate: 0.151414, countyHsPct: 0,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0.081220, collegeName: 'Collin College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'allen', name: 'Allen', county: 'Collin', isdName: 'Allen ISD',
+          lat: 33.1087, lng: -96.6735,
+          cityRate: 0.414700, cityHsPct: 0.05,
+          isdRate: 1.103700, isdHsPct: 0,
+          countyRate: 0.151414, countyHsPct: 0,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0.081220, collegeName: 'Collin College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'keller', name: 'Keller', county: 'Tarrant', isdName: 'Keller ISD',
+          lat: 32.9337, lng: -97.2256, labelOffset: [-16, 10],
+          cityRate: 0.300417, cityHsPct: 0,
+          isdRate: 1.085200, isdHsPct: 0,
+          countyRate: 0.186000, countyHsPct: 0,
+          hospitalRate: 0.159000, hospitalName: 'JPS Hospital', hospitalHsPct: 0,
+          collegeRate: 0.120000, collegeName: 'Tarrant County College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'denton', name: 'Denton', county: 'Denton', isdName: 'Denton ISD',
+          lat: 33.2100, lng: -97.1300,
+          cityRate: 0.548485, cityHsPct: 0.005,
+          isdRate: 1.152800, isdHsPct: 0,
+          countyRate: 0.183394, countyHsPct: 0.01,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0, collegeName: '', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'prosper', name: 'Prosper', county: 'Collin', isdName: 'Prosper ISD',
+          lat: 33.2362, lng: -96.8011,
+          cityRate: 0.505000, cityHsPct: 0.175,
+          isdRate: 1.201100, isdHsPct: 0,
+          countyRate: 0.151414, countyHsPct: 0,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0.081220, collegeName: 'Collin College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'little_elm', name: 'Little Elm', county: 'Denton', isdName: 'Little Elm ISD',
+          lat: 33.1792, lng: -96.9284,
+          cityRate: 0.549900, cityHsPct: 0,
+          isdRate: 1.225200, isdHsPct: 0,
+          countyRate: 0.183394, countyHsPct: 0.01,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0, collegeName: '', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'coppell', name: 'Coppell', county: 'Dallas', isdName: 'Coppell ISD',
+          lat: 32.9400, lng: -97.0000, labelOffset: [16, -6],
+          cityRate: 0.441166, cityHsPct: 0.05,
+          isdRate: 0.985700, isdHsPct: 0,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'celina', name: 'Celina', county: 'Collin', isdName: 'Celina ISD',
+          lat: 33.3249, lng: -96.7862,
+          cityRate: 0.571677, cityHsPct: 0,
+          isdRate: 1.208800, isdHsPct: 0,
+          countyRate: 0.151414, countyHsPct: 0,
+          hospitalRate: 0, hospitalName: '', hospitalHsPct: 0,
+          collegeRate: 0.081220, collegeName: 'Collin College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'irving', name: 'Irving', county: 'Dallas', isdName: 'Irving ISD',
+          lat: 32.8584, lng: -96.9702,
+          cityRate: 0.589100, cityHsPct: 0.20,
+          isdRate: 0.988400, isdHsPct: 0,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'grand_prairie', name: 'Grand Prairie', county: 'Dallas', isdName: 'Grand Prairie ISD',
+          lat: 32.6869, lng: -97.0209,
+          cityRate: 0.660000, cityHsPct: 0.175,
+          isdRate: 1.003119, isdHsPct: 0,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'richardson', name: 'Richardson', county: 'Dallas', isdName: 'Richardson ISD',
+          lat: 32.9717, lng: -96.7092,
+          cityRate: 0.542180, cityHsPct: 0,
+          isdRate: 1.131900, isdHsPct: 0.10,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'arlington', name: 'Arlington', county: 'Tarrant', isdName: 'Arlington ISD',
+          lat: 32.7007, lng: -97.1247,
+          cityRate: 0.629800, cityHsPct: 0,
+          isdRate: 1.096100, isdHsPct: 0,
+          countyRate: 0.186000, countyHsPct: 0,
+          hospitalRate: 0.159000, hospitalName: 'JPS Hospital', hospitalHsPct: 0,
+          collegeRate: 0.120000, collegeName: 'Tarrant County College', collegeHsPct: 0,
+          waterRate: 0.027300, waterName: 'Tarrant Reg. Water Dist.'
+        },
+        {
+          id: 'dallas', name: 'Dallas', county: 'Dallas', isdName: 'Dallas ISD',
+          lat: 32.7800, lng: -96.8100,
+          cityRate: 0.697800, cityHsPct: 0.20,
+          isdRate: 0.985735, isdHsPct: 0,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'fort_worth', name: 'Fort Worth', county: 'Tarrant', isdName: 'Fort Worth ISD',
+          lat: 32.7815, lng: -97.3467,
+          cityRate: 0.705650, cityHsPct: 0,
+          isdRate: 1.029099, isdHsPct: 0,
+          countyRate: 0.186000, countyHsPct: 0,
+          hospitalRate: 0.159000, hospitalName: 'JPS Hospital', hospitalHsPct: 0,
+          collegeRate: 0.120000, collegeName: 'Tarrant County College', collegeHsPct: 0,
+          waterRate: 0.027300, waterName: 'Tarrant Reg. Water Dist.'
+        },
+        {
+          id: 'mansfield', name: 'Mansfield', county: 'Tarrant', isdName: 'Mansfield ISD',
+          lat: 32.5690, lng: -97.1213,
+          cityRate: 0.639000, cityHsPct: 0,
+          isdRate: 1.146900, isdHsPct: 0,
+          countyRate: 0.186000, countyHsPct: 0,
+          hospitalRate: 0.159000, hospitalName: 'JPS Hospital', hospitalHsPct: 0,
+          collegeRate: 0.120000, collegeName: 'Tarrant County College', collegeHsPct: 0,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'mesquite', name: 'Mesquite', county: 'Dallas', isdName: 'Mesquite ISD',
+          lat: 32.7629, lng: -96.5888,
+          cityRate: 0.654018, cityHsPct: 0,
+          isdRate: 1.086200, isdHsPct: 0,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        },
+        {
+          id: 'garland', name: 'Garland', county: 'Dallas', isdName: 'Garland ISD',
+          lat: 32.9100, lng: -96.6400,
+          cityRate: 0.679900, cityHsPct: 0.11,
+          isdRate: 1.139300, isdHsPct: 0,
+          countyRate: 0.224650, countyHsPct: 0.20,
+          hospitalRate: 0.212000, hospitalName: 'Parkland Hospital', hospitalHsPct: 0.20,
+          collegeRate: 0.106575, collegeName: 'Dallas College', collegeHsPct: 0.20,
+          waterRate: 0, waterName: ''
+        }
+      ];
+
+      const state = {
+        homePrice: 600000,
+        applySchoolHomestead: true,
+        applyLocalHomestead: true,
+        metricMode: 'effective', // 'effective' | 'nominal' | 'annual'
+        countyFilter: 'All',
+        searchQuery: '',
+        sortBy: 'effectiveRate',
+        sortDir: 'asc',
+        selectedCityId: 'frisco',
+        compareCityId: 'mesquite',
+        mckinneyZone: 'misd', // 'misd' | 'pisd'
+        basemap: 'gray'
+      };
+
+      const DEFAULT_CENTER = [32.95, -96.96];
+      const DEFAULT_ZOOM = 9.25;
+
+      // Formatting helpers
+      const fmtCurrency = (n) => '$' + Math.round(n).toLocaleString('en-US');
+      const fmtRate = (r) => r.toFixed(2) + '%';
+      const fmtRateExact = (r) => r.toFixed(4) + '%';
+      const fmtShortK = (n) => '$' + (n / 1000).toFixed(1) + 'k';
+
+      function getEffectiveCityConfig(rawCity) {
+        if (rawCity.id === 'mckinney' && state.mckinneyZone === 'pisd') {
+          return Object.assign({}, rawCity, {
+            isdName: 'Prosper ISD (North McKinney)',
+            isdRate: 1.201100
+          });
+        }
+        return rawCity;
+      }
+
+      function computeCityMetrics(rawCity) {
+        const c = getEffectiveCityConfig(rawCity);
+        const price = state.homePrice;
+
+        const pctTaxable = (pct) => {
+          if (!state.applyLocalHomestead || pct <= 0) return price;
+          const deduction = Math.max(5000, price * pct);
+          return Math.max(0, price - deduction);
+        };
+
+        // ISD taxable value: optional ISD % exemption + $140k Texas mandatory school homestead
+        let isdTaxable = price;
+        if (state.applySchoolHomestead) {
+          const isdPctDed = c.isdHsPct > 0 ? Math.max(5000, price * c.isdHsPct) : 0;
+          isdTaxable = Math.max(0, price - isdPctDed - 140000);
+        }
+
+        const cityTaxable = pctTaxable(c.cityHsPct);
+        const countyTaxable = pctTaxable(c.countyHsPct);
+        const hospitalTaxable = pctTaxable(c.hospitalHsPct);
+        const collegeTaxable = pctTaxable(c.collegeHsPct);
+        const waterTaxable = price;
+
+        const units = [
+          {
+            label: c.isdName,
+            category: 'isd',
+            color: '#2563eb',
+            rate: c.isdRate,
+            taxable: isdTaxable,
+            tax: isdTaxable * (c.isdRate / 100),
+            hsNote: state.applySchoolHomestead ? (c.isdHsPct > 0 ? `${Math.round(c.isdHsPct * 100)}% + $140k` : '$140k HS') : 'None'
+          },
+          {
+            label: 'City of ' + c.name,
+            category: 'city',
+            color: '#10b981',
+            rate: c.cityRate,
+            taxable: cityTaxable,
+            tax: cityTaxable * (c.cityRate / 100),
+            hsNote: state.applyLocalHomestead && c.cityHsPct > 0 ? `${+(c.cityHsPct * 100).toFixed(1)}% HS` : '0%'
+          },
+          {
+            label: c.county + ' County',
+            category: 'county',
+            color: '#f59e0b',
+            rate: c.countyRate,
+            taxable: countyTaxable,
+            tax: countyTaxable * (c.countyRate / 100),
+            hsNote: state.applyLocalHomestead && c.countyHsPct > 0 ? `${+(c.countyHsPct * 100).toFixed(1)}% HS` : '0%'
+          }
+        ];
+
+        if (c.hospitalRate > 0) {
+          units.push({
+            label: c.hospitalName,
+            category: 'hospital',
+            color: '#f43f5e',
+            rate: c.hospitalRate,
+            taxable: hospitalTaxable,
+            tax: hospitalTaxable * (c.hospitalRate / 100),
+            hsNote: state.applyLocalHomestead && c.hospitalHsPct > 0 ? `${+(c.hospitalHsPct * 100).toFixed(1)}% HS` : '0%'
+          });
+        }
+        if (c.collegeRate > 0) {
+          units.push({
+            label: c.collegeName,
+            category: 'college',
+            color: '#8b5cf6',
+            rate: c.collegeRate,
+            taxable: collegeTaxable,
+            tax: collegeTaxable * (c.collegeRate / 100),
+            hsNote: state.applyLocalHomestead && c.collegeHsPct > 0 ? `${+(c.collegeHsPct * 100).toFixed(1)}% HS` : '0%'
+          });
+        }
+        if (c.waterRate > 0) {
+          units.push({
+            label: c.waterName,
+            category: 'water',
+            color: '#a855f7',
+            rate: c.waterRate,
+            taxable: waterTaxable,
+            tax: waterTaxable * (c.waterRate / 100),
+            hsNote: '0%'
+          });
+        }
+
+        const nominalRate = units.reduce((acc, u) => acc + u.rate, 0);
+        const annualTax = units.reduce((acc, u) => acc + u.tax, 0);
+        const monthlyTax = annualTax / 12;
+        const effectiveRate = price > 0 ? (annualTax / price) * 100 : 0;
+
+        return {
+          ...c,
+          units,
+          nominalRate,
+          effectiveRate,
+          annualTax,
+          monthlyTax
+        };
+      }
+
+      function getColorForRate(rate, isNominal) {
+        if (isNominal) {
+          if (rate <= 1.69) return '#059669'; // emerald-600
+          if (rate <= 1.86) return '#0d9488'; // teal-600
+          if (rate <= 2.05) return '#d97706'; // amber-600
+          if (rate <= 2.21) return '#ea580c'; // orange-600
+          return '#e11d48';                   // rose-600
+        } else {
+          if (rate <= 1.38) return '#059669';
+          if (rate <= 1.54) return '#0d9488';
+          if (rate <= 1.74) return '#d97706';
+          if (rate <= 1.89) return '#ea580c';
+          return '#e11d48';
+        }
+      }
+
+      function getBadgeClasses(rate, isNominal) {
+        if (isNominal) {
+          if (rate <= 1.69) return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+          if (rate <= 1.86) return 'bg-teal-50 text-teal-800 border-teal-200';
+          if (rate <= 2.05) return 'bg-amber-50 text-amber-800 border-amber-200';
+          if (rate <= 2.21) return 'bg-orange-50 text-orange-800 border-orange-200';
+          return 'bg-rose-50 text-rose-800 border-rose-200';
+        } else {
+          if (rate <= 1.38) return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+          if (rate <= 1.54) return 'bg-teal-50 text-teal-800 border-teal-200';
+          if (rate <= 1.74) return 'bg-amber-50 text-amber-800 border-amber-200';
+          if (rate <= 1.89) return 'bg-orange-50 text-orange-800 border-orange-200';
+          return 'bg-rose-50 text-rose-800 border-rose-200';
+        }
+      }
+
+      // Initialize Leaflet Map with keyless ArcGIS MapServer tiles
+      const map = L.map('map', {
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        zoomSnap: 0.25,
+        zoomControl: true,
+        scrollWheelZoom: true
+      });
+      const ALL_BOUNDS = L.latLngBounds(CITIES.map((c) => [c.lat, c.lng]));
+
+      const grayBaseLayer = L.tileLayer(
+        'https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+          maxZoom: 16
+        }
+      );
+      const grayRefLayer = L.tileLayer(
+        'https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 16,
+          pane: 'overlayPane'
+        }
+      );
+      const streetLayer = L.tileLayer(
+        'https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 18
+        }
+      );
+
+      grayBaseLayer.addTo(map);
+      grayRefLayer.addTo(map);
+
+      const markersLayer = L.layerGroup().addTo(map);
+
+      // Populate compare dropdown
+      const compareSelect = document.getElementById('compare-select');
+      CITIES.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.county})`;
+        if (c.id === state.compareCityId) opt.selected = true;
+        compareSelect.appendChild(opt);
+      });
+
+      function getFilteredComputed() {
+        const allComputed = CITIES.map(computeCityMetrics);
+        // Compute global rank by effective rate (or nominal if nominal mode)
+        const rankKey = state.metricMode === 'nominal' ? 'nominalRate' : 'effectiveRate';
+        const sortedAll = allComputed.slice().sort((a, b) => a[rankKey] - b[rankKey]);
+        const rankMap = {};
+        sortedAll.forEach((c, idx) => { rankMap[c.id] = idx + 1; });
+        allComputed.forEach((c) => { c.rank = rankMap[c.id]; });
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = allComputed.filter((c) => {
+          if (state.countyFilter !== 'All' && c.county !== state.countyFilter) return false;
+          if (q && !c.name.toLowerCase().includes(q) && !c.isdName.toLowerCase().includes(q) && !c.county.toLowerCase().includes(q)) {
+            return false;
+          }
+          return true;
+        });
+
+        return { allComputed, filtered };
+      }
+
+      function renderLegend() {
+        const isNominal = state.metricMode === 'nominal' || (!state.applySchoolHomestead && !state.applyLocalHomestead);
+        document.getElementById('legend-title').textContent =
+          state.metricMode === 'nominal' ? 'Nominal Rate:' :
+          state.metricMode === 'annual' ? 'Color by Effective Rate:' : 'Effective Rate:';
+
+        if (isNominal) {
+          document.getElementById('leg-1').textContent = '≤ 1.69%';
+          document.getElementById('leg-2').textContent = '1.70–1.86%';
+          document.getElementById('leg-3').textContent = '1.87–2.05%';
+          document.getElementById('leg-4').textContent = '2.06–2.21%';
+          document.getElementById('leg-5').textContent = '≥ 2.22%';
+        } else {
+          document.getElementById('leg-1').textContent = '≤ 1.38%';
+          document.getElementById('leg-2').textContent = '1.39–1.54%';
+          document.getElementById('leg-3').textContent = '1.55–1.74%';
+          document.getElementById('leg-4').textContent = '1.75–1.89%';
+          document.getElementById('leg-5').textContent = '≥ 1.90%';
+        }
+      }
+
+      function renderKPIs(allComputed, filtered) {
+        const list = filtered.length > 0 ? filtered : allComputed;
+        const useNom = state.metricMode === 'nominal';
+        const sortedByMetric = list.slice().sort((a, b) =>
+          useNom ? a.nominalRate - b.nominalRate : a.effectiveRate - b.effectiveRate
+        );
+        const low = sortedByMetric[0];
+        const high = sortedByMetric[sortedByMetric.length - 1];
+
+        document.getElementById('kpi-lowest-val').textContent = useNom ? fmtRate(low.nominalRate) : fmtRate(low.effectiveRate);
+        document.getElementById('kpi-lowest-city').textContent = `${low.name} (${fmtCurrency(low.annualTax)}/yr)`;
+
+        document.getElementById('kpi-highest-val').textContent = useNom ? fmtRate(high.nominalRate) : fmtRate(high.effectiveRate);
+        document.getElementById('kpi-highest-city').textContent = `${high.name} (${fmtCurrency(high.annualTax)}/yr)`;
+
+        const billSorted = list.slice().sort((a, b) => a.annualTax - b.annualTax);
+        const spread = billSorted[billSorted.length - 1].annualTax - billSorted[0].annualTax;
+        document.getElementById('kpi-spread-val').textContent = fmtCurrency(spread) + '/yr';
+        document.getElementById('kpi-spread-sub').textContent = `${fmtCurrency(spread / 12)}/mo at ${fmtCurrency(state.homePrice)}`;
+
+        const frisco = allComputed.find((c) => c.id === 'frisco');
+        const mesquite = allComputed.find((c) => c.id === 'mesquite');
+        const benchDiff = mesquite.annualTax - frisco.annualTax;
+        document.getElementById('kpi-bench-val').textContent = '+' + fmtCurrency(benchDiff) + '/yr';
+        document.getElementById('kpi-bench-sub').textContent = `Mesquite +${fmtCurrency(benchDiff / 12)}/mo vs Frisco`;
+      }
+
+      function renderMarkers(filtered) {
+        markersLayer.clearLayers();
+        const useNomColor = state.metricMode === 'nominal' || (!state.applySchoolHomestead && !state.applyLocalHomestead);
+
+        filtered.forEach((c) => {
+          const colorVal = useNomColor ? c.nominalRate : c.effectiveRate;
+          const bg = getColorForRate(colorVal, useNomColor);
+
+          let pillVal = '';
+          if (state.metricMode === 'nominal') pillVal = fmtRate(c.nominalRate);
+          else if (state.metricMode === 'annual') pillVal = fmtShortK(c.annualTax);
+          else pillVal = fmtRate(c.effectiveRate);
+
+          const isSelected = c.id === state.selectedCityId;
+          const isCompare = c.id === state.compareCityId && !isSelected;
+
+          const iconHtml = `
+            <div class="tax-pill ${isSelected ? 'selected' : ''} ${isCompare ? 'compare' : ''}" style="background:${bg};">
+              <span class="city-lbl">${c.name}</span>
+              <span class="val-lbl">${pillVal}</span>
+            </div>
+          `;
+
+          const dx = c.labelOffset ? -c.labelOffset[0] : 0;
+          const dy = c.labelOffset ? -c.labelOffset[1] : 0;
+          const marker = L.marker([c.lat, c.lng], {
+            icon: L.divIcon({
+              className: 'tax-marker-wrap',
+              html: iconHtml,
+              iconSize: [0, 0],
+              iconAnchor: [dx, dy]
+            }),
+            zIndexOffset: isSelected ? 1000 : (isCompare ? 500 : 0)
+          });
+
+          marker.on('click', () => {
+            state.selectedCityId = c.id;
+            map.panTo([c.lat, c.lng], { animate: true, duration: 0.35 });
+            renderAll();
+          });
+
+          marker.addTo(markersLayer);
+        });
+      }
+
+      function renderInspector(allComputed) {
+        const c = allComputed.find((x) => x.id === state.selectedCityId) || allComputed[0];
+        document.getElementById('ins-city-name').textContent = c.name;
+        document.getElementById('ins-county-badge').textContent = c.county + ' County';
+        document.getElementById('ins-isd-name').textContent = c.isdName;
+        document.getElementById('ins-rank').textContent = `#${c.rank} of ${allComputed.length}`;
+
+        document.getElementById('ins-eff-rate').textContent = fmtRate(c.effectiveRate);
+        document.getElementById('ins-nom-rate').textContent = fmtRateExact(c.nominalRate);
+        document.getElementById('ins-annual-tax').textContent = fmtCurrency(c.annualTax);
+        document.getElementById('ins-monthly-tax').textContent = fmtCurrency(c.monthlyTax);
+
+        const hsParts = [];
+        if (c.cityHsPct > 0) hsParts.push(`${+(c.cityHsPct * 100).toFixed(1)}% City HS`);
+        else hsParts.push('0% City HS');
+        if (c.isdHsPct > 0) hsParts.push(`${Math.round(c.isdHsPct * 100)}% ISD HS`);
+        if (c.countyHsPct > 0) hsParts.push(`${+(c.countyHsPct * 100).toFixed(1)}% County HS`);
+        document.getElementById('ins-hs-summary').textContent = hsParts.join(' · ');
+
+        // Special boxes
+        const mckBox = document.getElementById('mckinney-zone-box');
+        if (c.id === 'mckinney') {
+          mckBox.classList.remove('hidden');
+          const btnM = document.getElementById('mck-zone-misd');
+          const btnP = document.getElementById('mck-zone-pisd');
+          if (state.mckinneyZone === 'misd') {
+            btnM.className = 'px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 text-white transition';
+            btnP.className = 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-white text-amber-900 border border-amber-300 hover:bg-amber-100 transition';
+          } else {
+            btnP.className = 'px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 text-white transition';
+            btnM.className = 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-white text-amber-900 border border-amber-300 hover:bg-amber-100 transition';
+          }
+        } else {
+          mckBox.classList.add('hidden');
+        }
+
+        const celBox = document.getElementById('celina-mud-box');
+        if (c.id === 'celina') celBox.classList.remove('hidden');
+        else celBox.classList.add('hidden');
+
+        // Stacked bar
+        const stackBar = document.getElementById('ins-stack-bar');
+        stackBar.innerHTML = '';
+        c.units.forEach((u) => {
+          const pct = c.nominalRate > 0 ? (u.rate / c.nominalRate) * 100 : 0;
+          const seg = document.createElement('div');
+          seg.style.width = pct.toFixed(2) + '%';
+          seg.style.backgroundColor = u.color;
+          seg.title = `${u.label}: ${fmtRateExact(u.rate)}`;
+          stackBar.appendChild(seg);
+        });
+
+        // Unit breakdown table
+        const tbody = document.getElementById('ins-unit-rows');
+        tbody.innerHTML = c.units.map((u) => `
+          <tr>
+            <td class="py-1.5 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-sm shrink-0" style="background:${u.color};"></span>
+                <span class="font-medium text-slate-800">${u.label}</span>
+              </div>
+              <div class="text-[10px] text-slate-400 pl-3.5">Exemption: ${u.hsNote}</div>
+            </td>
+            <td class="py-1.5 text-right text-slate-600">${u.rate.toFixed(4)}%</td>
+            <td class="py-1.5 text-right text-slate-600">${fmtCurrency(u.taxable)}</td>
+            <td class="py-1.5 text-right font-bold text-slate-900">${fmtCurrency(u.tax)}</td>
+          </tr>
+        `).join('') + `
+          <tr class="bg-slate-50 font-bold">
+            <td class="py-2 pr-2 text-slate-900">Total Combined</td>
+            <td class="py-2 text-right text-slate-900">${c.nominalRate.toFixed(4)}%</td>
+            <td class="py-2 text-right text-slate-500 text-[11px]">Eff: ${fmtRate(c.effectiveRate)}</td>
+            <td class="py-2 text-right text-slate-900">${fmtCurrency(c.annualTax)}</td>
+          </tr>
+        `;
+
+        // Comparison card
+        const cmpCity = allComputed.find((x) => x.id === state.compareCityId) || allComputed[0];
+        document.getElementById('cmp-city-a').textContent = `${c.name} (${c.county})`;
+
+        const diffAnnual = c.annualTax - cmpCity.annualTax;
+        const diffRate = c.effectiveRate - cmpCity.effectiveRate;
+        const absAnnual = Math.abs(diffAnnual);
+
+        const headlineEl = document.getElementById('cmp-headline');
+        const annualDiffEl = document.getElementById('cmp-annual-diff');
+
+        if (c.id === cmpCity.id) {
+          headlineEl.textContent = 'Select a different city to compare';
+          annualDiffEl.textContent = '$0/yr';
+          annualDiffEl.className = 'text-base font-extrabold tabular-nums text-slate-500';
+        } else if (diffAnnual < 0) {
+          headlineEl.textContent = `${c.name} saves vs. ${cmpCity.name}`;
+          annualDiffEl.textContent = `-${fmtCurrency(absAnnual)}/yr`;
+          annualDiffEl.className = 'text-base font-extrabold tabular-nums text-emerald-700';
+        } else {
+          headlineEl.textContent = `${c.name} costs more vs. ${cmpCity.name}`;
+          annualDiffEl.textContent = `+${fmtCurrency(absAnnual)}/yr`;
+          annualDiffEl.className = 'text-base font-extrabold tabular-nums text-rose-700';
+        }
+
+        const sign = diffRate >= 0 ? '+' : '';
+        document.getElementById('cmp-rate-diff').textContent = `${sign}${diffRate.toFixed(2)}%`;
+        document.getElementById('cmp-monthly-diff').textContent = `${diffAnnual >= 0 ? '+' : '-'}${fmtCurrency(absAnnual / 12)}/mo`;
+        document.getElementById('cmp-tenyr-diff').textContent = `${diffAnnual >= 0 ? '+' : '-'}${fmtCurrency(absAnnual * 10)}`;
+      }
+
+      function renderTable(filtered) {
+        const sorted = filtered.slice().sort((a, b) => {
+          const dir = state.sortDir === 'asc' ? 1 : -1;
+          if (state.sortBy === 'name') return a.name.localeCompare(b.name) * dir;
+          return (a[state.sortBy] - b[state.sortBy]) * dir;
+        });
+
+        document.getElementById('table-count').textContent =
+          `Showing ${sorted.length} ${sorted.length === 1 ? 'city' : 'cities'}`;
+
+        // Sort indicators
+        document.querySelectorAll('th[data-sort]').forEach((th) => {
+          const ind = th.querySelector('.sort-ind');
+          if (th.dataset.sort === state.sortBy) {
+            ind.textContent = state.sortDir === 'asc' ? '▲' : '▼';
+          } else {
+            ind.textContent = '';
+          }
+        });
+
+        const useNomColor = !state.applySchoolHomestead && !state.applyLocalHomestead;
+        const tbody = document.getElementById('city-table-body');
+        if (sorted.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">No cities match your filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = sorted.map((c) => {
+          const isSelected = c.id === state.selectedCityId;
+          const badgeCls = getBadgeClasses(useNomColor ? c.nominalRate : c.effectiveRate, useNomColor);
+          const hsLabel = c.cityHsPct > 0 ? `${+(c.cityHsPct * 100).toFixed(1)}%` : '0%';
+          return `
+            <tr data-city-id="${c.id}" class="cursor-pointer transition ${isSelected ? 'bg-slate-100/90 font-semibold' : 'hover:bg-slate-50'}">
+              <td class="px-4 py-2.5 text-slate-900 font-bold whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  ${isSelected ? '<span class="w-2 h-2 rounded-full bg-slate-900"></span>' : ''}
+                  <span>${c.name}</span>
+                </div>
+              </td>
+              <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${c.county}</td>
+              <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${c.isdName}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700">${fmtRate(c.nominalRate)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-600">${hsLabel}</td>
+              <td class="px-3 py-2.5 text-right">
+                <span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold border ${badgeCls}">${fmtRate(c.effectiveRate)}</span>
+              </td>
+              <td class="px-3 py-2.5 text-right font-bold text-slate-900">${fmtCurrency(c.annualTax)}</td>
+              <td class="px-4 py-2.5 text-right text-slate-600">${fmtCurrency(c.monthlyTax)}/mo</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        const { allComputed, filtered } = getFilteredComputed();
+        renderLegend();
+        renderKPIs(allComputed, filtered);
+        renderMarkers(filtered);
+        renderInspector(allComputed);
+        renderTable(filtered);
+      }
+
+      // Event Listeners
+      const priceSlider = document.getElementById('price-slider');
+      const priceDisplay = document.getElementById('price-display');
+      const presetBtns = document.querySelectorAll('.price-preset');
+
+      function updatePrice(val) {
+        state.homePrice = Number(val);
+        priceSlider.value = state.homePrice;
+        priceDisplay.textContent = fmtCurrency(state.homePrice);
+        presetBtns.forEach((btn) => {
+          const active = Number(btn.dataset.price) === state.homePrice;
+          btn.className = active
+            ? 'price-preset px-2 py-0.5 text-[11px] font-semibold rounded-md border border-slate-900 bg-slate-900 text-white transition'
+            : 'price-preset px-2 py-0.5 text-[11px] font-semibold rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition';
+        });
+        renderAll();
+      }
+
+      priceSlider.addEventListener('input', (e) => updatePrice(e.target.value));
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => updatePrice(btn.dataset.price));
+      });
+
+      document.getElementById('toggle-school-hs').addEventListener('change', (e) => {
+        state.applySchoolHomestead = e.target.checked;
+        renderAll();
+      });
+
+      document.getElementById('toggle-local-hs').addEventListener('change', (e) => {
+        state.applyLocalHomestead = e.target.checked;
+        renderAll();
+      });
+
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.metricMode = btn.dataset.metric;
+          document.querySelectorAll('.metric-btn').forEach((b) => {
+            const active = b.dataset.metric === state.metricMode;
+            b.className = active
+              ? 'metric-btn px-2.5 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition'
+              : 'metric-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+          });
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.county-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.countyFilter = btn.dataset.county;
+          document.querySelectorAll('.county-btn').forEach((b) => {
+            const active = b.dataset.county === state.countyFilter;
+            b.className = active
+              ? 'county-btn px-3 py-1.5 text-xs font-bold rounded-full bg-slate-900 text-white transition'
+              : 'county-btn px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+          });
+          renderAll();
+          // Fit map to filtered markers if a single county is selected
+          const { filtered } = getFilteredComputed();
+          if (state.countyFilter !== 'All' && filtered.length > 0) {
+            const bounds = L.latLngBounds(filtered.map((c) => [c.lat, c.lng]));
+            map.fitBounds(bounds.pad(0.28), { maxZoom: 11 });
+          } else {
+            map.fitBounds(ALL_BOUNDS, { padding: [36, 48], maxZoom: 10 });
+          }
+        });
+      });
+
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+        renderAll();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderAll();
+      });
+
+      compareSelect.addEventListener('change', (e) => {
+        state.compareCityId = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('mck-zone-misd').addEventListener('click', () => {
+        state.mckinneyZone = 'misd';
+        renderAll();
+      });
+      document.getElementById('mck-zone-pisd').addEventListener('click', () => {
+        state.mckinneyZone = 'pisd';
+        renderAll();
+      });
+
+      // Table sorting & row clicks
+      document.querySelectorAll('th[data-sort]').forEach((th) => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (state.sortBy === key) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortBy = key;
+            state.sortDir = 'asc';
+          }
+          renderAll();
+        });
+      });
+
+      document.getElementById('city-table-body').addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-city-id]');
+        if (!tr) return;
+        const id = tr.dataset.cityId;
+        state.selectedCityId = id;
+        const found = CITIES.find((c) => c.id === id);
+        if (found) {
+          map.setView([found.lat, found.lng], Math.max(map.getZoom(), 11), { animate: true });
+        }
+        renderAll();
+      });
+
+      // Basemap switcher & Reset view
+      const btnGray = document.getElementById('basemap-gray');
+      const btnStreet = document.getElementById('basemap-street');
+
+      btnGray.addEventListener('click', () => {
+        if (state.basemap === 'gray') return;
+        state.basemap = 'gray';
+        map.removeLayer(streetLayer);
+        grayBaseLayer.addTo(map);
+        grayRefLayer.addTo(map);
+        btnGray.className = 'px-2.5 py-1 text-[11px] font-bold rounded-md bg-slate-900 text-white transition';
+        btnStreet.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+
+      btnStreet.addEventListener('click', () => {
+        if (state.basemap === 'street') return;
+        state.basemap = 'street';
+        map.removeLayer(grayBaseLayer);
+        map.removeLayer(grayRefLayer);
+        streetLayer.addTo(map);
+        btnStreet.className = 'px-2.5 py-1 text-[11px] font-bold rounded-md bg-slate-900 text-white transition';
+        btnGray.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+
+      document.getElementById('btn-reset-view').addEventListener('click', () => {
+        map.fitBounds(ALL_BOUNDS, { padding: [36, 48], maxZoom: 10, animate: true });
+      });
+
+      // Initial render + fit all 23 DFW cities in frame
+      renderAll();
+      map.fitBounds(ALL_BOUNDS, { padding: [36, 48], maxZoom: 10 });
+    })();
+  </script>
+</body>
+</html>

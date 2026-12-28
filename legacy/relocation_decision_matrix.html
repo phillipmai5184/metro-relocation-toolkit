@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U.S. Metro Relocation Decision Matrix &amp; Workbook Guide (2025–2027)</title>
+  <style>
+
+    :root {
+      --ff-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --surface: #f8fafc;
+      --surface-bright: #ffffff;
+      --surface-dim: #eef2f6;
+      --surface-container-low: #f1f5f9;
+      --on-surface: #0f172a;
+      --on-surface-variant: #475569;
+      --primary: #2563eb;
+      --on-primary: #ffffff;
+      --outline-variant: #cbd5e1;
+      --r-s: 8px;
+      --r-m: 14px;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #16a34a;
+      --chart-4: #0891b2;
+      --chart-5: #ea580c;
+      --chart-6: #ec4899;
+      --chart-7: #dc2626;
+      --chart-8: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface: #0b1120;
+        --surface-bright: #111827;
+        --surface-dim: #1e293b;
+        --surface-container-low: #172033;
+        --on-surface: #f1f5f9;
+        --on-surface-variant: #94a3b8;
+        --primary: #60a5fa;
+        --on-primary: #0f172a;
+        --outline-variant: #334155;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 18px 40px;
+      background: var(--surface);
+      color: var(--on-surface);
+      line-height: 1.5;
+    }
+    .widget-container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    /* Standalone fallbacks for Luminous UI primitives */
+    .lumi-segmented-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-dim);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+      border: 1px solid var(--outline-variant);
+    }
+    .lumi-segmented-btn {
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lumi-segmented-btn:hover { color: var(--on-surface); }
+    .lumi-segmented-btn.is-active {
+      background: var(--surface-bright);
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .lumi-chip {
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-bright);
+      color: var(--on-surface-variant);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lumi-chip:hover { border-color: var(--primary); color: var(--on-surface); }
+    .lumi-chip.is-active {
+      background: color-mix(in srgb, var(--primary) 12%, var(--surface-bright));
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .lumi-summary-card {
+      background: var(--surface-bright);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--r-m);
+      padding: 12px 14px;
+    }
+    .lumi-label-s {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .lumi-slider-row, .slider-group { display: flex; flex-direction: column; gap: 6px; }
+    .lumi-slider-label { font-size: 12.5px; font-weight: 600; color: var(--on-surface); user-select: none; }
+    .lumi-slider-container { display: flex; align-items: center; gap: 10px; }
+    .lumi-slider-value { min-width: 38px; text-align: right; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); user-select: none; }
+    .lumi-slider-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 500; }
+    input[type="range"].lumi-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--primary) 0%, var(--primary) var(--progress, 50%), var(--surface-dim) var(--progress, 50%), var(--surface-dim) 100%);
+      border: 1px solid var(--outline-variant);
+      outline: none;
+      cursor: grab;
+      touch-action: none;
+      margin: 6px 0;
+    }
+    input[type="range"].lumi-slider:active { cursor: grabbing; }
+    input[type="range"].lumi-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2.5px solid var(--surface-bright);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      cursor: grab;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"].lumi-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    input[type="range"].lumi-slider:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.16); }
+    input[type="range"].lumi-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2.5px solid var(--surface-bright);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      cursor: grab;
+    }
+    input[type="range"].lumi-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: transparent;
+    }
+
+    /* Top Site Header & 2-Tab Nav */
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .site-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+    }
+    .site-sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--on-surface-variant);
+    }
+    .site-tabs {
+      display: inline-flex;
+      background: var(--surface-dim);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--outline-variant);
+      gap: 4px;
+    }
+    .site-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .site-tab-btn:hover { color: var(--on-surface); }
+    .site-tab-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .tab-panel.is-hidden { display: none !important; }
+
+    /* README Documentation Styling */
+    .doc-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .doc-card {
+      background: var(--surface-bright);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--r-m);
+      padding: 20px 24px;
+    }
+    .doc-card h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .doc-card h3 {
+      margin: 16px 0 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .doc-card p { margin: 0 0 10px; font-size: 14px; color: var(--on-surface); }
+    .doc-card p:last-child { margin-bottom: 0; }
+    .doc-card ul, .doc-card ol { margin: 6px 0 10px; padding-left: 20px; font-size: 13.5px; }
+    .doc-card li { margin-bottom: 6px; }
+    .doc-card code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--surface-dim);
+      padding: 1.5px 5px;
+      border-radius: 5px;
+      color: var(--on-surface);
+    }
+    .doc-card a { color: var(--primary); text-decoration: none; font-weight: 500; }
+    .doc-card a:hover { text-decoration: underline; }
+    .doc-callout {
+      background: color-mix(in srgb, var(--primary) 8%, var(--surface-bright));
+      border-left: 4px solid var(--primary);
+      border-radius: 0 var(--r-s) var(--r-s) 0;
+      padding: 12px 16px;
+      margin: 12px 0;
+      font-size: 13.5px;
+    }
+    .formula-box {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--r-s);
+      padding: 14px 18px;
+      margin: 12px 0;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--on-surface);
+      overflow-x: auto;
+    }
+    .doc-table-wrap { overflow-x: auto; margin-top: 8px; }
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .doc-table th, .doc-table td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    .doc-table th {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+      background: var(--surface-dim);
+    }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .tab-badge {
+      display: inline-block;
+      min-width: 24px;
+      text-align: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 14%, transparent);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .ver-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-dim);
+      border: 1px solid var(--outline-variant);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .board-stage, .control-deck { border: 1px solid var(--outline-variant); }
+
+
+    body, svg, button, input, select { font-family: var(--ff-sans, 'Google Sans Flex', 'Google Sans', sans-serif); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-val { font-size: 20px; line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--on-surface); margin-top: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--on-surface-variant); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .board-stage { background: var(--surface-bright); border-radius: var(--r-m); padding: 14px 16px; margin-bottom: 14px; }
+    .board-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .board-legend { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 12px; color: var(--on-surface-variant); }
+    .board-hint { font-size: 12px; color: var(--primary); font-weight: 500; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .metro-list { display: flex; flex-direction: column; gap: 8px; }
+    .metro-row { display: grid; grid-template-columns: 28px 168px 1fr 50px; gap: 10px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-radius: var(--r-s); cursor: pointer; border: 1px solid transparent; transition: background 0.14s ease, border-color 0.14s ease; }
+    .metro-row:hover { background: var(--surface-container-low, rgba(0,0,0,0.03)); }
+    .metro-row.is-sel { background: color-mix(in srgb, var(--primary) 8%, transparent); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
+    .rank-badge { font-size: 13px; font-weight: 500; color: var(--on-surface-variant); text-align: center; font-variant-numeric: tabular-nums; }
+    .rank-badge.is-top { color: var(--primary); font-weight: 600; }
+    .metro-name { font-size: 13px; font-weight: 500; color: var(--on-surface); line-height: 1.25; display: flex; align-items: center; gap: 6px; }
+    .sel-pill { font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px; background: var(--primary); color: var(--on-primary, #fff); letter-spacing: 0.03em; }
+    .metro-meta { font-size: 12px; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+    .bar-track { height: 22px; background: var(--surface-dim); border-radius: var(--r-s); overflow: hidden; display: flex; }
+    .bar-seg { height: 100%; transition: width 0.18s ease; }
+    .score-num { font-size: 14px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--on-surface); }
+
+    .compare-card { background: var(--surface-bright); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); border-radius: var(--r-m); padding: 14px 16px; margin-bottom: 14px; }
+    .compare-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .compare-title { font-size: 14px; font-weight: 600; color: var(--on-surface); }
+    .compare-clear { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--outline-variant, #ccc); background: transparent; color: var(--on-surface-variant); cursor: pointer; }
+    .compare-clear:hover { color: var(--on-surface); border-color: var(--on-surface-variant); }
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .compare-table th, .compare-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--outline-variant, rgba(128,128,128,0.18)); }
+    .compare-table th { font-weight: 600; color: var(--on-surface-variant); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .compare-table td.num, .compare-table th.num { text-align: right; }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .delta-pos { color: var(--chart-3, #188038); font-weight: 600; }
+    .delta-neg { color: var(--chart-7, #c5221f); font-weight: 600; }
+    .delta-eq  { color: var(--on-surface-variant); }
+    .pillar-diffs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pdiff-chip { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: var(--surface-dim); color: var(--on-surface); font-variant-numeric: tabular-nums; }
+
+    .control-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 18px; padding: 16px 20px; background: var(--surface-bright); border-radius: var(--r-m); }
+    .is-hidden { display: none !important; }
+    @media (max-width: 600px) {
+      .metro-row { grid-template-columns: 24px 128px 1fr 44px; gap: 6px; }
+      .compare-table th, .compare-table td { padding: 5px 4px; font-size: 11.5px; }
+    }
+  
+      .priced-out-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; vertical-align: middle; }
+      .small-deficit-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; vertical-align: middle; }
+      .tight-budget-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; background: #fef9c3; color: #854d0e; border: 1px solid #fde047; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <div class="widget-container">
+    <header class="site-header">
+      <div>
+        <h1 class="site-title">CA, TX &amp; NC Relocation Decision Matrix</h1>
+        <p class="site-sub">2025–2027 Objective Purchasing Power &amp; 7-Pillar Model · Synced with 40-Metro Excel Workbook (v3.7)</p>
+      </div>
+      <nav class="site-tabs" role="tablist" aria-label="Main sections">
+        <button type="button" class="site-tab-btn is-active" role="tab" aria-selected="true" data-site-tab="matrix">Interactive Matrix</button>
+        <button type="button" class="site-tab-btn" role="tab" aria-selected="false" data-site-tab="readme">README &amp; Workbook Guide</button>
+      </nav>
+    </header>
+
+    <section id="panel-matrix" class="tab-panel" role="tabpanel">
+<div class="toolbar">
+      <div class="lumi-segmented-group" role="group" aria-label="Career income mode">
+        <button type="button" class="lumi-segmented-btn is-active" data-mode="dual">SWE + Clinician (Dual)</button>
+        <button type="button" class="lumi-segmented-btn" data-mode="swe">SWE (Solo)</button>
+        <button type="button" class="lumi-segmented-btn" data-mode="hh">All Households</button>
+      </div>
+      <div class="lumi-segmented-group" role="group" aria-label="Tax filing status">
+        <button type="button" class="lumi-segmented-btn is-active" data-filing="mfj">MFJ (Married)</button>
+        <button type="button" class="lumi-segmented-btn" data-filing="single">Single</button>
+      </div>
+      <div class="lumi-segmented-group" role="group" aria-label="Kids and childcare">
+        <button type="button" class="lumi-segmented-btn is-active" data-kids="0">0 Kids</button>
+        <button type="button" class="lumi-segmented-btn" data-kids="1">1 Kid</button>
+        <button type="button" class="lumi-segmented-btn" data-kids="2">2 Kids</button>
+        <button type="button" class="lumi-segmented-btn" data-kids="3">3 Kids</button>
+      </div>
+      <div class="lumi-segmented-group" role="group" aria-label="Metros shown">
+        <button type="button" class="lumi-segmented-btn is-active" data-limit="5">Top 5</button>
+        <button type="button" class="lumi-segmented-btn" data-limit="12">All 12</button>
+      </div>
+    </div>
+
+    <div class="preset-row" aria-label="Weight presets and filters">
+      <button type="button" class="lumi-chip is-active" data-preset="balanced">Balanced (Default)</button>
+      <button type="button" class="lumi-chip" data-preset="family">Family &amp; Schools</button>
+      <button type="button" class="lumi-chip" data-preset="money">Max Purchasing Power</button>
+      <button type="button" class="lumi-chip" data-preset="foodmpc">Food &amp; New Builds</button>
+      <button type="button" class="lumi-chip" data-preset="career">Tech &amp; Defense Career</button>
+      <button type="button" class="lumi-chip is-active" id="btn-proptax">New-Buyer Prop Tax (2026)</button>
+      <button type="button" class="lumi-chip" id="btn-suburb">Flagship Suburbs Safety (All 12)</button>
+      <button type="button" class="lumi-chip is-active" id="btn-nc">Include NC (Raleigh &amp; Charlotte)</button>
+      <button type="button" class="lumi-chip is-active" id="btn-edu">Include Education (Abs 0–100)</button>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="lumi-summary-card">
+        <div class="lumi-label-s" style="color: var(--on-surface-variant);">#1 Overall Winner</div>
+        <div class="kpi-val" id="kpi-winner">Austin, TX</div>
+        <div class="kpi-sub" id="kpi-winner-sub">Score 82.1 / 100</div>
+      </div>
+      <div class="lumi-summary-card">
+        <div class="lumi-label-s" style="color: var(--on-surface-variant);">Dallas-Fort Worth</div>
+        <div class="kpi-val" id="kpi-dfw">#2 (77.3)</div>
+        <div class="kpi-sub" id="kpi-dfw-sub">$121,278 · Ed 67.8</div>
+      </div>
+      <div class="lumi-summary-card">
+        <div class="lumi-label-s" style="color: var(--on-surface-variant);">Top North Carolina</div>
+        <div class="kpi-val" id="kpi-nc">Raleigh-Cary</div>
+        <div class="kpi-sub" id="kpi-nc-sub">67.8 · Ed 5.9</div>
+      </div>
+      <div class="lumi-summary-card">
+        <div class="lumi-label-s" style="color: var(--on-surface-variant);">Top California</div>
+        <div class="kpi-val" id="kpi-ca">Sacramento</div>
+        <div class="kpi-sub" id="kpi-ca-sub">61.3 · SD 60.0</div>
+      </div>
+    </div>
+
+    <div class="board-stage">
+      <div class="board-head">
+        <div class="board-legend">
+          <span><span class="legend-dot" style="background: var(--chart-1);"></span>Money</span>
+          <span><span class="legend-dot" style="background: var(--chart-3);"></span>Home Value</span>
+          <span><span class="legend-dot" style="background: var(--chart-8);"></span>Weather</span>
+          <span><span class="legend-dot" style="background: var(--chart-7);"></span>Safety</span>
+          <span><span class="legend-dot" style="background: var(--chart-4);"></span>Food &amp; New Builds</span>
+          <span><span class="legend-dot" style="background: var(--chart-2);"></span>BLS Career</span>
+          <span id="legend-edu"><span class="legend-dot" style="background: var(--chart-6);"></span>Education (0–100)</span>
+        </div>
+        <div class="board-hint" id="board-hint">Click any 2 metros to compare</div>
+      </div>
+      <div class="metro-list" id="metro-list"></div>
+    </div>
+
+    <div class="compare-card is-hidden" id="compare-card">
+      <div class="compare-head">
+        <div class="compare-title" id="compare-title">Head-to-Head Comparison</div>
+        <button type="button" class="compare-clear" id="btn-clear-cmp">Clear</button>
+      </div>
+      <table class="compare-table" id="compare-table"></table>
+      <div class="pillar-diffs" id="pillar-diffs"></div>
+    </div>
+
+    <div class="control-deck">
+      <div class="lumi-slider-row">
+        <label class="lumi-slider-label" for="w-money">Leftover Money</label>
+        <div class="lumi-slider-container">
+          <input id="w-money" class="lumi-slider" type="range" min="0" max="100" step="1" value="30" style="--progress: 50%;">
+          <div id="v-money" class="lumi-slider-value">30%</div>
+        </div>
+      </div>
+      <div class="lumi-slider-row">
+        <label class="lumi-slider-label" for="w-home">Home Value ($/SqFt)</label>
+        <div class="lumi-slider-container">
+          <input id="w-home" class="lumi-slider" type="range" min="0" max="100" step="1" value="15" style="--progress: 25%;">
+          <div id="v-home" class="lumi-slider-value">15%</div>
+        </div>
+      </div>
+      <div class="lumi-slider-row">
+        <label class="lumi-slider-label" for="w-weather">Weather &amp; Climate</label>
+        <div class="lumi-slider-container">
+          <input id="w-weather" class="lumi-slider" type="range" min="0" max="100" step="1" value="15" style="--progress: 25%;">
+          <div id="v-weather" class="lumi-slider-value">15%</div>
+        </div>
+      </div>
+      <div class="lumi-slider-row">
+        <label class="lumi-slider-label" for="w-safety">Safety (FBI Crime)</label>
+        <div class="lumi-slider-container">
+          <input id="w-safety" class="lumi-slider" type="range" min="0" max="100" step="1" value="10" style="--progress: 16.7%;">
+          <div id="v-safety" class="lumi-slider-value">10%</div>
+        </div>
+      </div>
+      <div class="lumi-slider-row">
+        <label class="lumi-slider-label" for="w-foodmpc">Food &amp; New Builds</label>
+        <div class="lumi-slider-container">
+          <input id="w-foodmpc" class="lumi-slider" type="range" min="0" max="100" step="1" value="10" style="--progress: 16.7%;">
+          <div id="v-foodmpc" class="lumi-slider-value">10%</div>
+        </div>
+      </div>
+      <div class="lumi-slider-row">
+        <label class="lumi-slider-label" for="w-career">BLS Career Depth</label>
+        <div class="lumi-slider-container">
+          <input id="w-career" class="lumi-slider" type="range" min="0" max="100" step="1" value="10" style="--progress: 16.7%;">
+          <div id="v-career" class="lumi-slider-value">10%</div>
+        </div>
+      </div>
+      <div class="lumi-slider-row" id="row-edu">
+        <label class="lumi-slider-label" for="w-edu">Education (Abs 0–100)</label>
+        <div class="lumi-slider-container">
+          <input id="w-edu" class="lumi-slider" type="range" min="0" max="100" step="1" value="10" style="--progress: 16.7%;">
+          <div id="v-edu" class="lumi-slider-value">10%</div>
+        </div>
+      </div>
+    </div>
+    </section>
+
+    <section id="panel-readme" class="tab-panel is-hidden" role="tabpanel">
+
+      <div class="doc-wrap">
+        <div class="doc-card">
+          <h2>U.S. Metro Relocation &amp; Real Purchasing Power Model (2025–2027)</h2>
+          <p>A 100% objective, formula-driven relocation toolkit comparing <strong>40 major U.S. metros</strong> on after-tax real leftover purchasing power and scoring <strong>12 target metros (6 CA, 4 TX, 2 NC)</strong> across 7 quantitative livability pillars.</p>
+          <p>Designed for sharing, auditing, and stress-testing real-world household scenarios (career tracks, filing status, mortgage terms, commuting, and 0–3 kids) with <strong>zero macros</strong> and <strong>zero subjective fudge factors</strong>.</p>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>File</th><th>What It Does</th><th>Best Used For</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>2025_2026_Metro_Income_Adjusted_COL.xlsx</code></td>
+                  <td>8-tab, macro-free Excel model covering 40 U.S. metros + U.S. benchmark with live auto-reranking on every input edit.</td>
+                  <td>Deep financial modeling, changing mortgage rates/down payments, inspecting exact formulas, or checking metros outside CA/TX/NC.</td>
+                </tr>
+                <tr>
+                  <td><code>relocation_decision_matrix.html</code></td>
+                  <td>This standalone 2-tab interactive web app for the 12 CA, TX &amp; NC target metros, synced dollar-for-dollar with <code>Model Engine (Auto-Calc)</code>.</td>
+                  <td>Fast visual exploration, dragging pillar weight sliders, toggling 0–3 kids or MFJ/Single, and side-by-side <code>A vs. B</code> metro comparisons.</td>
+                </tr>
+                <tr>
+                  <td><code>README.md</code></td>
+                  <td>Markdown version of this guide for GitHub, Notion, Obsidian, or sharing alongside the Excel file.</td>
+                  <td>Onboarding someone new to the model and tracking version updates.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="doc-card">
+          <h2>Quick Start: Interactive Decision Matrix (Tab 1 Above)</h2>
+          <p>Switch to the <strong>Interactive Matrix</strong> tab above to compare all 12 target metros (<strong>6 CA:</strong> San Diego, Los Angeles, San Francisco, San Jose, Sacramento, Riverside; <strong>4 TX:</strong> Dallas-Fort Worth, Austin, Houston, San Antonio; <strong>2 NC:</strong> Raleigh-Cary, Charlotte) in real time:</p>
+          <ol>
+            <li><strong>Set Your Household Scenario (Top Controls):</strong>
+              <ul>
+                <li><strong>Career Mode:</strong> Switch between <code>SWE + Clinician (Dual)</code>, <code>SWE (Solo)</code>, or <code>All Households</code> (metro median household income).</li>
+                <li><strong>Filing Status:</strong> Switch between <code>MFJ (Married)</code> and <code>Single</code> to reflect 2026 IRS brackets and standard deductions ($32,200 vs. $16,100).</li>
+                <li><strong>Kids &amp; Childcare:</strong> Toggle <code>0 Kids</code>, <code>1 Kid</code> (Infant), <code>2 Kids</code> (Infant + Preschool), or <code>3 Kids</code> (Infant + Toddler + Preschool). Selecting <code>SWE (Solo)</code> + <code>MFJ</code> automatically sets daycare to <strong>$0</strong> (stay-at-home partner), letting you compare dual-income + daycare directly against single-income + stay-at-home care.</li>
+              </ul>
+            </li>
+            <li><strong>Toggle Modifiers (Chips):</strong> Toggle <strong>New-Buyer Prop Tax (2026)</strong> (ON by default vs. Statewide Avg), swap all 12 metros from principal-city crime to <strong>Flagship Suburbs Safety (All 12)</strong>, turn <strong>Education (Abs 0–100)</strong> on/off, or toggle <strong>Include NC</strong>.</li>
+            <li><strong>Adjust Pillar Weights (Sliders):</strong> Drag any of the 7 pillar sliders—weights auto-normalize to 100% and the leaderboard re-sorts immediately.</li>
+            <li><strong>Click-to-Compare Head-to-Head (A vs. B):</strong> Click any two rows in the leaderboard to pin them as <strong>A</strong> and <strong>B</strong> and inspect exact dollar, PITI, daycare, school, and pillar-point deltas.</li>
+          </ol>
+        </div>
+
+        <div class="doc-card">
+          <h2>What Each Excel Tab Is For (Plain-English Guide)</h2>
+          <div class="doc-callout"><strong>Golden Rule:</strong> In Excel, only edit <strong>yellow input cells</strong>. Every leaderboard auto-reranks #1–#40 (or #1–#12) automatically using macro-free <code>LARGE</code> / <code>INDEX</code> / <code>MATCH</code> formulas.</div>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Tab</th><th>Tab Name</th><th>When to Use It (Plain English)</th><th>Editable Yellow Controls</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="tab-badge">1</span></td>
+                  <td><strong>CA, TX &amp; NC Decision Matrix</strong></td>
+                  <td><strong>Overall Relocation Scorecard (Buying a Home + Lifestyle).</strong> Use this for the big-picture ranking of the 12 CA, TX &amp; NC metros combining money <em>plus</em> home value, weather, safety, food/new builds, SWE job market, and schools. Its money column pulls live from Tab 2 (Homebuyers).</td>
+                  <td><code>H3</code> (Education Yes/No), <code>J3</code> (Safety Basis: Principal City / Flagship Suburbs), <code>B5:H5</code> (Pillar weights)</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">2</span></td>
+                  <td><strong>Homeownership &amp; Tax Toggle</strong></td>
+                  <td><strong>If You Plan to BUY a Home (Top 40 Metros).</strong> Shows real leftover cash each year after federal/state/local taxes, a 30-year mortgage (PITI + property tax + homeowners insurance), utilities, auto insurance, commute gas, and 0–3 kids' daycare.</td>
+                  <td><strong>Row 4 (<code>B4:M4</code>)</strong> — Career, MFJ/Single, taxes, itemizing, down %, rate, commute, kids, prop tax basis</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">3</span></td>
+                  <td><strong>After-Tax Dynamic Leftover</strong></td>
+                  <td><strong>If You Plan to RENT Instead of Buy (Top 40 Metros).</strong> Same after-tax, commute, and daycare math as Tab 2, but uses local rent + utility costs (BEA RPP Rents &amp; Utilities) instead of a mortgage. Great for seeing why coastal cities look much better for renters than buyers.</td>
+                  <td><strong>Row 4 (<code>B4:J4</code>)</strong> — Career, MFJ/Single, taxes, auto+gas, commute, base housing %, kids</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">4</span></td>
+                  <td><strong>Household-Weighted (35-5-30-30)</strong></td>
+                  <td><strong>Custom Household Budget COL Index (Top 40 Metros).</strong> Standard government COL indexes underweight housing (~18–20%). Use this for a pre-tax COL index re-weighted to a realistic household budget (35% housing, 5% utilities, 30% goods, 30% services), or tweak those 4 shares.</td>
+                  <td><strong>Row 4 (<code>B4:E4</code>)</strong> — Housing, Utilities, Goods, Other Services weights</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">5</span></td>
+                  <td><strong>Top 40 Metros Analysis</strong></td>
+                  <td><strong>Raw Reference Table (Top 40 Metros).</strong> Clean static lookup sheet showing each metro's population, 2025 median household income, BLS SWE median salary, licensed clinician (BCBA/LCSW/LPC) salary, and raw 2024 BEA price indexes side by side.</td>
+                  <td>Read-only reference</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">6</span></td>
+                  <td><strong>All 387 MSAs Template</strong></td>
+                  <td><strong>Look Up Any Smaller U.S. City (All 387 Metros).</strong> Full official 2024 BEA Regional Price Parities dataset for every U.S. metro area. Paste any smaller city's median income (e.g., Boise, Huntsville, Madison) in Column D to calculate its real purchasing power automatically.</td>
+                  <td><strong>Column D</strong> (income input for any non-Top-40 metro)</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">7</span></td>
+                  <td><strong>Model Engine (Auto-Calc)</strong></td>
+                  <td><strong>Under-the-Hood Calculator (Do Not Edit).</strong> Backend formula engine (<code>Rows 4–44</code>, <code>Cols A:BZ</code>) running all 2026 IRS tax brackets, FICA, OBBBA $40,400 SALT cap, <code>PMT()</code> mortgages, daycare rules, and tie-broken ranks feeding Tabs 1–4.</td>
+                  <td>Backend engine — audit only</td>
+                </tr>
+                <tr>
+                  <td><span class="tab-badge">8</span></td>
+                  <td><strong>Methodology &amp; Sources</strong></td>
+                  <td><strong>Audit Trail &amp; Assumptions.</strong> Plain-English notes documenting every data source, why BLS 75th-percentile SOC 21-1018 is used for licensed clinicians, and why neither sales tax nor daycare is double-counted with BEA RPP.</td>
+                  <td>Read-only documentation</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Key Row 4 Controls on Tab 2 (Homeownership &amp; Tax Toggle)</h3>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Cell</th><th>Control</th><th>Options / Default</th><th>What It Changes</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>B4</code></td><td>Career / Income Mode</td><td><code>All Households</code>, <code>SWE (Solo)</code>, <code>BCBA/LCSW/LPC (Solo)</code>, <code>SWE + BCBA/LCSW/LPC (Dual)</code></td><td>Switches metro income across 2025 ACS median, May 2025 BLS SWE median, or BLS 75th-pct clinician wages (and scales vehicles to 2 in Dual mode).</td></tr>
+                <tr><td><code>C4</code></td><td>Filing Status</td><td><code>Single</code> / <code>MFJ</code></td><td>Switches 2026 IRS brackets, standard deduction ($16,100 vs. $32,200), and state tax tables.</td></tr>
+                <tr><td><code>D4</code></td><td>Include Fed+FICA?</td><td><code>Yes</code> / <code>No</code></td><td>Toggles 2026 Federal income tax + SSA FICA ($184,500 OASDI cap per earner).</td></tr>
+                <tr><td><code>E4</code></td><td>Include Local Tax?</td><td><code>Yes</code> / <code>No</code></td><td>Toggles local/city/county income taxes where applicable.</td></tr>
+                <tr><td><code>F4</code></td><td>Itemize (Mort+SALT)?</td><td><code>Yes</code> / <code>No</code></td><td>Compares standard deduction vs. mortgage interest ($750k loan cap) + 2026 OBBBA $40,400 SALT cap.</td></tr>
+                <tr><td><code>G4</code></td><td>Down Payment %</td><td><code>20%</code></td><td>Adjusts loan principal, monthly P&amp;I, and itemized mortgage interest.</td></tr>
+                <tr><td><code>H4</code></td><td>30-Yr Mortgage Rate</td><td><code>6.41%</code></td><td>Live <code>PMT()</code> recalculation across all 40 metros.</td></tr>
+                <tr><td><code>I4</code></td><td>Structure % of Value</td><td><code>70%</code></td><td>Share of home price insured for annual homeowners insurance.</td></tr>
+                <tr><td><code>J4</code></td><td>Include Auto+Gas?</td><td><code>Yes</code> / <code>No</code></td><td>Toggles state full-coverage auto insurance + commute fuel.</td></tr>
+                <tr><td><code>K4</code></td><td>Commute Days / Wk</td><td><code>0</code>–<code>5</code> (default <code>5</code>)</td><td>Scales annual commute fuel (<code>0</code> = fully remote, $0 gas).</td></tr>
+                <tr><td><code>L4</code></td><td>Kids (Daycare)</td><td><code>0</code>, <code>1</code>, <code>2</code>, <code>3</code> (default <code>0</code>)</td><td>Deducts 2026 metro center-based daycare (1 = Infant, 2 = Inf+Pre, 3 = Inf+Tod+Pre). Auto-sets to $0 in Solo + MFJ (stay-at-home partner).</td></tr>
+                <tr><td><code>M4</code></td><td>Prop Tax Basis</td><td><code>New Buyer</code> / <code>Statewide Avg</code> (default <code>New Buyer</code>)</td><td>Switches between 2025/2026 new-buyer effective property tax rates (CA Prop 13 1.15%–1.19%, TX net of $140k Prop 13 homestead 1.67%–1.87%, NC 0.80%–0.91%) and Census ACS statewide averages; recalculates PITI, SALT itemization, and leftover cash live.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="doc-card">
+          <h2>Core Formula &amp; Anti-Double-Counting Architecture</h2>
+          <div class="formula-box">
+            Real Leftover = (True Take-Home Pay − Annual PITI − Utilities − Auto &amp; Gas − Daycare) ÷ (Non-Housing RPP / 100)
+          </div>
+          <ul>
+            <li><strong>Why Sales Tax is NOT deducted separately:</strong> BEA's <code>RPP_Goods</code> index is built from CPI register prices that <em>already include</em> state and local sales taxes. Sales tax is shown as an informational column only to avoid double-counting.</li>
+            <li><strong>Why Daycare IS deducted explicitly (no double-counting with BEA RPP):</strong> BEA <code>Non-Housing RPP</code> is a price-level deflator (an index around 100), not a dollar deduction—and because it averages across all U.S. households (retirees, singles, DINKs, parents of older kids), center-based daycare is &lt;1% of total PCE. Deducting actual nominal daycare before deflating remaining free cash flow mirrors how we treat PITI and Auto+Gas and prevents massive under-counting of coastal childcare costs.</li>
+          </ul>
+
+          <h3>The 7 Objective Pillars (Tab 1 &amp; Interactive Matrix)</h3>
+          <ol>
+            <li><strong>Leftover Money (Default 30%):</strong> Fixed-anchor diminishing-returns log scale for positive cash flow (<code>$0 = 0</code>, <code>$150k+ = 100</code>) paired with a <strong>convex deficit penalty</strong> below $0 (<code>-50 × (|Deficit| / $30k)^1.5</code>, capped at <code>-100</code>) with 3-tier warning badges: yellow <strong>Tight Budget</strong> (<code>$0</code> to below the MIT Living Wage Feb 2026 non-housing essentials floor by filing status &amp; kids), orange <strong>Small Deficit</strong> (<code>-$10k</code> to <code>&lt;$0</code>), and red <strong>Priced Out</strong> (<code>&lt;-$10k</code>).</li>
+            <li><strong>Home Value — $/SqFt (15%):</strong> Objective price-per-square-foot housing value score.</li>
+            <li><strong>Weather / Climate (15%):</strong> Objective climate comfort index.</li>
+            <li><strong>Safety — FBI Crime (10%):</strong> Violent crime per 100k residents, with a live <strong>Flagship Suburbs Safety (All 12)</strong> toggle (Frisco, Round Rock, Katy, Boerne, Cary, Waxhaw, Irvine, Poway, San Ramon, Cupertino, Folsom, Temecula) using a calibrated 50/100k suburb anchor.</li>
+            <li><strong>Food &amp; New Builds (10%):</strong> 50% dining density/quality index + 50% new-home construction permit rate.</li>
+            <li><strong>Career — BLS SWE (10%):</strong> 60% log-scaled BLS SWE job volume + 40% log-scaled SWE Location Quotient (<code>SOC 15-1252</code>).</li>
+            <li><strong>Education (10%, Toggleable):</strong> Direct absolute 0–100 composite (no min-max stretch) of 2027 Niche flagship district rank (30%), Redfin flagship suburb median price (25%), in-state public R1 university depth (20% — <code>50 + 50 × log10(R1+1)/log10(11)</code>: CA 10 → 100, TX 9 → 98, NC 3 → 78.9), metro % Bachelor's+ (15%), and flagship HS grad rate (10%).</li>
+          </ol>
+        </div>
+
+        <div class="doc-card">
+          <h2>Primary Data Sources &amp; Changelog</h2>
+          <ul>
+            <li><strong>Incomes:</strong> 2025 ACS 1-Year Median Household Income; May 2025 BLS OEWS Software Developers (<code>SOC 15-1252</code>) and <strong>metro-level</strong> Behavioral/Mental Health Counselors (<code>SOC 21-1018</code>, 75th percentile via O*NET OnLine / BLS for all 12 CA, TX &amp; NC metros: SF $107.3k, Sacramento $94.2k, San Jose $94.2k, Austin $85.3k, Houston $82.0k, DFW $79.5k, Riverside $78.3k, Raleigh $78.3k, San Diego $78.0k, LA $76.4k, San Antonio $76.2k, Charlotte $65.9k).</li>
+            <li><strong>Taxes:</strong> IRS Rev. Proc. 2025-32 (2026 brackets &amp; standard deductions), 2026 OBBBA $40,400 SALT cap, 2026 SSA FICA ($184,500 OASDI cap per earner), 2026 Tax Foundation state &amp; sales tax rates; 2025/2026 New-Buyer Effective Property Tax Rates (CA BOE Prop 13 ad-valorem 1.15%–1.19%, TX Comptroller net of Nov 2025 $140k Prop 13 school homestead exemption 1.67%–1.87%, NC 2026 adopted county+city 0.80%–0.91%).</li>
+            <li><strong>Housing &amp; Price Levels:</strong> Q2 2026 NAR/HSH median home prices, 2026 state homeowners insurance rates, 2024 BEA MARPP.</li>
+            <li><strong>Commuting:</strong> Nov 2026 state full-coverage auto insurance (Insurance Geek composite) + FHWA 291 gal/yr baseline × Nov 2026 AAA/Choose Energy gas prices.</li>
+            <li><strong>Childcare:</strong> Care.com 2026 Cost of Care Report &amp; U.S. DOL NDCP via <a href="https://childcarecostfinder.com/daycare/" target="_blank" rel="noopener">Childcare Cost Finder</a> and <a href="https://daycarecostguide.com/county/ca-riverside-county" target="_blank" rel="noopener">Daycare Cost Guide (Riverside County)</a>.</li>
+            <li><strong>Education:</strong> <a href="https://www.niche.com/k12/rankings/" target="_blank" rel="noopener">Niche 2027 Best School Districts</a>, 2027 U.S. News Top Public Universities, Oct/Nov 2026 Redfin flagship suburb median prices, Census ACS educational attainment.</li>
+          </ul>
+          <h3>Version Changelog</h3>
+          <ul>
+            <li><span class="ver-badge">v3.7 · 2026-12-25</span> <strong>Metro-Specific Structure Share &amp; Home Insurance Recalibration</strong>: Removed the arbitrary flat <code>70%</code> Structure % customizer (Tab 2 <code>I4</code>) and replaced it with a data-backed, metro-specific <code>Structure_Share</code> column (<code>Model Engine</code> col <code>CA</code>, grounded in FHFA/Redfin assessor land shares &amp; 2026 NAHB/RSMeans rebuild costs—e.g., <code>30%</code> San Jose, <code>38%</code> SF, <code>45%</code> San Diego/LA, <code>76–79%</code> Texas, <code>80–82%</code> Midwest). Recalibrated FL &amp; Denver insurance rates on true dwelling replacement values (Miami <code>1.90%</code> / <code>$7,513</code>, Tampa <code>1.45%</code> / <code>$4,393</code>, Orlando <code>1.15%</code> / <code>$3,778</code>, Jacksonville <code>1.05%</code> / <code>$3,288</code>, Denver <code>1.60%</code> / <code>$6,630</code>) and re-synced all 12 CA/TX/NC metro PITI &amp; leftover figures.</li>
+            <li><span class="ver-badge">v3.6 · 2026-12-25</span> <strong>40-Metro Excel Data Cleanup</strong>: Fixed 4 non-CA/TX/NC workbook inputs in <code>Model Engine (Auto-Calc)</code>—(1) FL New-Buyer property taxes updated from <code>0.78%</code> Save-Our-Homes avg to 2026 county millage w/ homestead (Miami <code>1.73%</code>, Tampa <code>1.65%</code>, Jacksonville <code>1.57%</code>, Orlando <code>1.52%</code>); (2) Calibrated FL &amp; Denver home insurance rates (Miami <code>1.65%</code>, Tampa <code>1.45%</code>, Jacksonville <code>1.10%</code>, Orlando <code>1.00%</code>, Denver <code>1.25%</code>); (3) Added 5 missing 2026 mandatory employee payroll taxes (WA PFML, Paid Leave OR, CO FAMLI, MN Paid Leave, NY PFL/SDI); and (4) Recalibrated Seattle daycare to King County metro avg (<code>$27.7k</code>/<code>$49.8k</code>) and Miami daycare to South FL avg (<code>$16.5k</code>/<code>$30.2k</code>). Core 12 CA/TX/NC metros unchanged.</li>
+            <li><span class="ver-badge">v3.5 · 2026-12-07</span> Upgraded warnings to a <strong>3-tier MIT Living Wage system</strong>: yellow <strong>Tight Budget</strong> (<code>$0</code> to below MIT Feb 2026 non-housing essentials floor for Food, Medical, Civic, Internet/Mobile &amp; Other by household size: <code>$15.2k–$37.6k</code> Single / <code>$28.4k–$43.8k</code> MFJ), orange <strong>Small Deficit</strong> (<code>-$10k</code> to <code>&lt;$0</code>), and red <strong>Priced Out</strong> (<code>&lt;-$10k</code>), synced across both web app badges and Excel Tab 1 (<code>L3</code> + <code>E9:F20</code>).</li>
+            <li><span class="ver-badge">v3.4 · 2026-11-30</span> Replaced the single <code>&lt;$0</code> warning with a <strong>2-tier negative leftover system</strong>: amber <strong>Tight Budget</strong> (<code>-$10,000</code> to <code>&lt;$0</code>) for small, bridgeable shortfalls and red <strong>Priced Out</strong> (<code>&lt;-$10,000</code>) for structural deficits, synced across both the web app badges and Excel Tab 1 conditional formatting.</li>
+            <li><span class="ver-badge">v3.3 · 2026-11-30</span> Added <strong>convex deficit penalty</strong> when real leftover drops below $0 (<code>-50 × (|Deficit| / $30k)^1.5</code>, capped at <code>-100</code>) plus red <strong>Priced Out</strong> badges in the web app and red conditional formatting in Excel Tab 1 so unaffordable scenarios drop decisively instead of clamping at 0.</li>
+            <li><span class="ver-badge">v3.2 · 2026-11-30</span> Eliminated relative 0–100 min-max normalization on both <strong>Leftover Money</strong> (now fixed-anchor diminishing-returns log scale, <code>$0 = 0</code> to <code>$150k+ = 100</code>) and <strong>Education</strong> (now direct absolute 0–100 score); simplified Higher Ed (20% of Education) to pure <strong>In-State Public R1 Depth</strong> (CA 10 → 100, TX 9 → 98, NC 3 → 78.9, removing the tuition penalty).</li>
+            <li><span class="ver-badge">v3.1 · 2026-11-30</span> Rebalanced <strong>Education pillar</strong> to 30% K-12 Niche Rank + 25% A+ Suburb Affordability + <strong>20% In-State Public University Value</strong> (50% 2025 Carnegie Public R1 depth [CA 10, TX 9, NC 3] + 50% 2026–27 in-state flagship tuition affordability [NC $9,081, TX $11,667, CA $16,800]) + 15% % Bachelor's+ + 10% HS Grad Rate; tightened Excel column widths &amp; row heights for compact readability.</li>
+            <li><span class="ver-badge">v3.0 · 2026-11-30</span> Upgraded clinician pay to <strong>metro-level May 2025 BLS OEWS <code>21-1018</code> (75th pct)</strong> for all 12 CA/TX/NC metros (recomputing Dual income, FICA, and CA/NC state tax); added <strong>New-Buyer Effective Property Tax</strong> toggle (Tab 2 <code>M4</code> &amp; Web chip, ON by default); expanded <strong>Flagship Suburb Safety</strong> toggle to all 12 metros (Tab 1 <code>J3</code> &amp; Web chip); updated BLS Career bar color to purple and Education to pink.</li>
+            <li><span class="ver-badge">v2.5 · 2026-11-28</span> Combined Interactive Matrix and README &amp; Workbook Guide into a single 2-tab standalone HTML web app.</li>
+            <li><span class="ver-badge">v2.4 · 2026-11-28</span> Added <strong>3 Kids (Infant + Toddler + Preschool)</strong> option to both the interactive matrix and Excel workbook (<code>L4</code> on Tab 2, <code>J4</code> on Tab 3); created living <code>README.md</code> with plain-English tab guide.</li>
+            <li><span class="ver-badge">v2.3 · 2026-11-28</span> Synced Kids &amp; Daycare toggle into <code>Model Engine (Auto-Calc)</code> (<code>Cols BT:BW</code>) and Tabs 1–3 with automatic $0 stay-at-home partner logic in Solo + MFJ.</li>
+            <li><span class="ver-badge">v2.2 · 2026-11-28</span> Added Filing Status (MFJ/Single), Kids &amp; Childcare toggle, and Click-to-Compare (A vs. B) drawer.</li>
+            <li><span class="ver-badge">v2.1 · 2026-11-27</span> Added Pillar #7 (Education) with 0–100 normalization + toggle and North Carolina metros (Raleigh-Cary, Charlotte).</li>
+            <li><span class="ver-badge">v2.0 · 2026-11-27</span> Upgraded 40-metro model to 2025/2026 data with OBBBA $40,400 SALT cap, SWE + BCBA/LCSW/LPC career modes, auto+gas commute toggle, and macro-free auto-reranking.</li>
+          </ul>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+
+    function calcBlsCareerScore(jobs, lq) {
+      const empScore = Math.max(0, Math.min(100, 100 * (Math.log10(jobs) - Math.log10(3000)) / (Math.log10(100000) - Math.log10(3000))));
+      const lqScore = Math.max(0, Math.min(100, 100 * (Math.log10(lq) - Math.log10(0.2)) / (Math.log10(3.5) - Math.log10(0.2))));
+      return Math.round((0.6 * empScore + 0.4 * lqScore) * 10) / 10;
+    }
+
+    function calcFoodMpcScore(foodie, permits1k) {
+      const fScore = Math.max(0, Math.min(100, 100 * (foodie - 40) / (75 - 40)));
+      const pScore = Math.max(0, Math.min(100, 100 * (permits1k / 28.8)));
+      return Math.round((0.5 * fScore + 0.5 * pScore) * 10) / 10;
+    }
+
+    const STATE_PUBLIC_R1 = { CA: 10, TX: 9, NC: 3 };
+    function calcMoneyScore(leftover) {
+      if (leftover < 0) {
+        return Math.max(-100, -Math.round((50 * Math.pow(Math.abs(leftover) / 30000, 1.5)) * 10) / 10);
+      }
+      const num = Math.log10(leftover + 25000) - Math.log10(25000);
+      const den = Math.log10(175000) - Math.log10(25000);
+      return Math.min(100, Math.round((100 * num / den) * 10) / 10);
+    }
+    function calcRawEduScore(nicheRank, gradRate, stateCode, aplusPrice, pctBach) {
+      const nicheScore = Math.max(0, Math.min(100, 100 - 80 * (Math.log10(nicheRank) - Math.log10(50)) / (Math.log10(2000) - Math.log10(50))));
+      const gradScore = Math.max(0, Math.min(100, 100 * (gradRate - 0.85) / 0.15));
+      const r1 = STATE_PUBLIC_R1[stateCode] || 3;
+      const uniScore = Math.min(100, 50 + 50 * Math.log10(r1 + 1) / Math.log10(11));
+      const aplusScore = Math.max(0, Math.min(100, 100 * (Math.log10(3000000) - Math.log10(aplusPrice))));
+      const bachScore = Math.max(0, Math.min(100, 100 * (pctBach - 0.2) / 0.4));
+      return Math.round((0.30 * nicheScore + 0.10 * gradScore + 0.20 * uniScore + 0.25 * aplusScore + 0.15 * bachScore) * 10) / 10;
+    }
+
+        // v3.0: Exact May 2025 BLS 21-1018 75th-pct metro wages, New-Buyer vs Statewide Avg Prop Tax, & 12-Metro Flagship Suburb FBI Crime
+    const ALL_METROS = [
+      { id: 'dfw', name: 'Dallas-Fort Worth', st: 'TX', isd: 'Frisco ISD', suburbName: 'Frisco, TX', cityCrime: 575, suburbCrime: 93.4, clin: 79500, homePrice: 380100, pitiNB: 2865, pitiSA: 2716, propTaxNB: 1.87, propTaxSA: 1.4, nonHRPP: 101.4, daycare1: 12090, daycare2: 22310, daycare3: 33930, leftNB: {"dual_mfj": 119380, "dual_single": 111363, "swe_mfj": 68181, "swe_single": 61731, "hh_mfj": 37632, "hh_single": 34979}, leftSA: {"dual_mfj": 121142, "dual_single": 112702, "swe_mfj": 69943, "swe_single": 63070, "hh_mfj": 39394, "hh_single": 36353}, home: 95.7, weather: 66.0, safety: 60.5, safetySuburb: 95.7, foodie: 57.38, permits: 22.2, jobs: 59570, lq: 1.38, nicheRk: 161, gradRt: 0.98, top10Pub: 1, aplusPrice: 644552, pctBach: 0.41 },
+      { id: 'aus', name: 'Austin', st: 'TX', isd: 'Round Rock ISD', suburbName: 'Round Rock, TX', cityCrime: 418, suburbCrime: 120.6, clin: 85250, homePrice: 485400, pitiNB: 3593, pitiSA: 3419, propTaxNB: 1.83, propTaxSA: 1.4, nonHRPP: 95.13, daycare1: 14210, daycare2: 26450, daycare3: 40210, leftNB: {"dual_mfj": 123684, "dual_single": 116446, "swe_mfj": 64812, "swe_single": 59301, "hh_mfj": 38044, "hh_single": 35865}, leftSA: {"dual_mfj": 125514, "dual_single": 118113, "swe_mfj": 66690, "swe_single": 61013, "hh_mfj": 40040, "hh_single": 37576}, home: 86.8, weather: 66.0, safety: 76.2, safetySuburb: 92.9, foodie: 69.7, permits: 28.6, jobs: 26850, lq: 1.99, nicheRk: 543, gradRt: 0.96, top10Pub: 1, aplusPrice: 385000, pctBach: 0.523 },
+      { id: 'ral', name: 'Raleigh-Cary', st: 'NC', isd: 'Wake County', suburbName: 'Cary, NC', cityCrime: 395, suburbCrime: 75.3, clin: 78290, homePrice: 466700, pitiNB: 3047, pitiSA: 2950, propTaxNB: 0.91, propTaxSA: 0.66, nonHRPP: 97.54, daycare1: 19810, daycare2: 36550, daycare3: 55590, leftNB: {"dual_mfj": 116450, "dual_single": 109204, "swe_mfj": 65255, "swe_single": 59470, "hh_mfj": 40892, "hh_single": 38053}, leftSA: {"dual_mfj": 117383, "dual_single": 110113, "swe_mfj": 66420, "swe_single": 60403, "hh_mfj": 42088, "hh_single": 38986}, home: 93.0, weather: 67.0, safety: 78.5, safetySuburb: 97.5, foodie: 55.13, permits: 28.8, jobs: 16160, lq: 2.11, nicheRk: 749, gradRt: 0.9, top10Pub: 1, aplusPrice: 619569, pctBach: 0.525 },
+      { id: 'clt', name: 'Charlotte', st: 'NC', isd: 'Union County', suburbName: 'Waxhaw, NC', cityCrime: 559, suburbCrime: 50.4, clin: 65920, homePrice: 434000, pitiNB: 2803, pitiSA: 2753, propTaxNB: 0.8, propTaxSA: 0.66, nonHRPP: 97.53, daycare1: 15480, daycare2: 28290, daycare3: 43020, leftNB: {"dual_mfj": 112549, "dual_single": 105434, "swe_mfj": 70392, "swe_single": 64090, "hh_mfj": 34004, "hh_single": 31793}, leftSA: {"dual_mfj": 113043, "dual_single": 105907, "swe_mfj": 71015, "swe_single": 64572, "hh_mfj": 34627, "hh_single": 32279}, home: 91.2, weather: 69.0, safety: 62.1, safetySuburb: 99.0, foodie: 57.22, permits: 21.3, jobs: 19600, lq: 1.37, nicheRk: 654, gradRt: 0.92, top10Pub: 1, aplusPrice: 539625, pctBach: 0.415 },
+      { id: 'sat', name: 'San Antonio', st: 'TX', isd: 'Boerne ISD', suburbName: 'Boerne, TX', cityCrime: 533, suburbCrime: 104.0, clin: 76230, homePrice: 316500, pitiNB: 2392, pitiSA: 2273, propTaxNB: 1.85, propTaxSA: 1.4, nonHRPP: 95.13, daycare1: 11580, daycare2: 21330, daycare3: 32170, leftNB: {"dual_mfj": 127578, "dual_single": 118064, "swe_mfj": 74944, "swe_single": 67513, "hh_mfj": 35070, "hh_single": 32615}, leftSA: {"dual_mfj": 129075, "dual_single": 119202, "swe_mfj": 76441, "swe_single": 68651, "hh_mfj": 36567, "hh_single": 33783}, home: 98.0, weather: 64.0, safety: 64.7, safetySuburb: 94.6, foodie: 63.42, permits: 13.6, jobs: 6210, lq: 0.52, nicheRk: 478, gradRt: 0.98, top10Pub: 1, aplusPrice: 449637, pctBach: 0.328 },
+      { id: 'hou', name: 'Houston', st: 'TX', isd: 'Katy ISD', suburbName: 'Katy, TX', cityCrime: 886, suburbCrime: 112.8, clin: 81970, homePrice: 345200, pitiNB: 2553, pitiSA: 2475, propTaxNB: 1.67, propTaxSA: 1.4, nonHRPP: 98.26, daycare1: 11860, daycare2: 21790, daycare3: 33140, leftNB: {"dual_mfj": 125818, "dual_single": 116807, "swe_mfj": 70850, "swe_single": 63869, "hh_mfj": 36024, "hh_single": 33384}, leftSA: {"dual_mfj": 126767, "dual_single": 117528, "swe_mfj": 71798, "swe_single": 64590, "hh_mfj": 36973, "hh_single": 34124}, home: 98.0, weather: 63.0, safety: 29.4, safetySuburb: 93.7, foodie: 65.57, permits: 21.6, jobs: 19870, lq: 0.57, nicheRk: 136, gradRt: 0.94, top10Pub: 1, aplusPrice: 334767, pctBach: 0.373 },
+      { id: 'sac', name: 'Sacramento', st: 'CA', isd: 'Folsom-Cordova', suburbName: 'Folsom, CA', cityCrime: 721, suburbCrime: 183.0, clin: 94220, homePrice: 560000, pitiNB: 3511, pitiSA: 3301, propTaxNB: 1.15, propTaxSA: 0.7, nonHRPP: 102.77, daycare1: 18980, daycare2: 34990, daycare3: 53010, leftNB: {"dual_mfj": 109844, "dual_single": 100158, "swe_mfj": 56602, "swe_single": 48746, "hh_mfj": 30070, "hh_single": 26224}, leftSA: {"dual_mfj": 111755, "dual_single": 102020, "swe_mfj": 58758, "swe_single": 50657, "hh_mfj": 32226, "hh_single": 28135}, home: 78.7, weather: 81.0, safety: 45.9, safetySuburb: 86.7, foodie: 63.26, permits: 7.6, jobs: 8620, lq: 0.68, nicheRk: 597, gradRt: 0.94, top10Pub: 5, aplusPrice: 760000, pctBach: 0.369 },
+      { id: 'sd', name: 'San Diego', st: 'CA', isd: 'Poway USD', suburbName: 'Poway, CA', cityCrime: 372, suburbCrime: 134.0, clin: 77960, homePrice: 1075000, pitiNB: 6673, pitiSA: 6234, propTaxNB: 1.19, propTaxSA: 0.7, nonHRPP: 105.0, daycare1: 21670, daycare2: 39810, daycare3: 60470, leftNB: {"dual_mfj": 81106, "dual_single": 71898, "swe_mfj": 37824, "swe_single": 30350, "hh_mfj": 1405, "hh_single": -1680}, leftSA: {"dual_mfj": 85060, "dual_single": 75750, "swe_mfj": 42284, "swe_single": 34303, "hh_mfj": 5865, "hh_single": 2780}, home: 50.0, weather: 96.0, safety: 80.8, safetySuburb: 91.6, foodie: 66.22, permits: 5.1, jobs: 21350, lq: 1.21, nicheRk: 134, gradRt: 0.97, top10Pub: 5, aplusPrice: 1150000, pctBach: 0.431 },
+      { id: 'la', name: 'Los Angeles', st: 'CA', isd: 'Irvine USD', suburbName: 'Irvine, CA', cityCrime: 670, suburbCrime: 78.1, clin: 76440, homePrice: 879900, pitiNB: 5454, pitiSA: 5102, propTaxNB: 1.18, propTaxSA: 0.7, nonHRPP: 105.68, daycare1: 23280, daycare2: 42910, daycare3: 65450, leftNB: {"dual_mfj": 90883, "dual_single": 81767, "swe_mfj": 49506, "swe_single": 41829, "hh_mfj": 7693, "hh_single": 4964}, leftSA: {"dual_mfj": 94001, "dual_single": 84805, "swe_mfj": 53018, "swe_single": 44947, "hh_mfj": 11211, "hh_single": 8482}, home: 47.0, weather: 94.0, safety: 51.0, safetySuburb: 97.2, foodie: 69.51, permits: 3.8, jobs: 63470, lq: 0.87, nicheRk: 101, gradRt: 0.97, top10Pub: 5, aplusPrice: 1525000, pctBach: 0.378 },
+      { id: 'sf', name: 'San Francisco', st: 'CA', isd: 'San Ramon Valley', suburbName: 'San Ramon, CA', cityCrime: 486, suburbCrime: 86.0, clin: 107320, homePrice: 1500000, pitiNB: 9250, pitiSA: 8650, propTaxNB: 1.18, propTaxSA: 0.7, nonHRPP: 109.76, daycare1: 30420, daycare2: 55840, daycare3: 84770, leftNB: {"dual_mfj": 80901, "dual_single": 69993, "swe_mfj": 23184, "swe_single": 15258, "hh_mfj": -9767, "hh_single": -14106}, leftSA: {"dual_mfj": 86140, "dual_single": 75832, "swe_mfj": 28409, "swe_single": 20358, "hh_mfj": -3873, "hh_single": -8881}, home: 27.6, weather: 89.0, safety: 69.4, safetySuburb: 96.4, foodie: 71.15, permits: 2.7, jobs: 94920, lq: 3.18, nicheRk: 183, gradRt: 0.97, top10Pub: 5, aplusPrice: 1650000, pctBach: 0.556 },
+      { id: 'riv', name: 'Riverside-IE', st: 'CA', isd: 'Temecula Valley', suburbName: 'Temecula, CA', cityCrime: 536, suburbCrime: 151.5, clin: 78330, homePrice: 605000, pitiNB: 3801, pitiSA: 3564, propTaxNB: 1.17, propTaxSA: 0.7, nonHRPP: 104.22, daycare1: 15590, daycare2: 28624, daycare3: 43241, leftNB: {"dual_mfj": 95029, "dual_single": 85673, "swe_mfj": 49877, "swe_single": 42832, "hh_mfj": 22126, "hh_single": 19379}, leftSA: {"dual_mfj": 97214, "dual_single": 87802, "swe_mfj": 52342, "swe_single": 45017, "hh_mfj": 24591, "hh_single": 21564}, home: 79.6, weather: 81.0, safety: 64.4, safetySuburb: 89.8, foodie: 44.5, permits: 11.4, jobs: 4490, lq: 0.23, nicheRk: 510, gradRt: 0.96, top10Pub: 5, aplusPrice: 750000, pctBach: 0.249 },
+      { id: 'sj', name: 'San Jose', st: 'CA', isd: 'Cupertino / FUHSD', suburbName: 'Cupertino, CA', cityCrime: 506, suburbCrime: 111.8, clin: 94170, homePrice: 2050000, pitiNB: 12584, pitiSA: 11747, propTaxNB: 1.19, propTaxSA: 0.7, nonHRPP: 106.56, daycare1: 28160, daycare2: 51720, daycare3: 78540, leftNB: {"dual_mfj": 55397, "dual_single": 42844, "swe_mfj": 4902, "swe_single": -4282, "hh_mfj": -26510, "hh_single": -33212}, leftSA: {"dual_mfj": 64749, "dual_single": 52610, "swe_mfj": 12519, "swe_single": 3712, "hh_mfj": -17917, "hh_single": -25595}, home: 10.0, weather: 91.0, safety: 67.4, safetySuburb: 93.8, foodie: 59.05, permits: 5.1, jobs: 100340, lq: 7.75, nicheRk: 118, gradRt: 0.97, top10Pub: 5, aplusPrice: 2850000, pctBach: 0.562 },
+    ].map(m => ({
+      ...m,
+      foodmpc: calcFoodMpcScore(m.foodie, m.permits),
+      career: calcBlsCareerScore(m.jobs, m.lq),
+      rawEdu: calcRawEduScore(m.nicheRk, m.gradRt, m.st, m.aplusPrice, m.pctBach)
+    }));
+
+    const PRESETS = {
+      balanced: { money: 30, home: 15, weather: 15, safety: 10, foodmpc: 10, career: 10, edu: 10 },
+      family:   { money: 25, home: 15, weather: 5,  safety: 15, foodmpc: 10, career: 10, edu: 20 },
+      money:    { money: 45, home: 20, weather: 5,  safety: 5,  foodmpc: 5,  career: 10, edu: 10 },
+      foodmpc:  { money: 25, home: 15, weather: 10, safety: 10, foodmpc: 25, career: 5,  edu: 10 },
+      career:   { money: 25, home: 10, weather: 10, safety: 10, foodmpc: 10, career: 25, edu: 10 }
+    };
+
+    const PILLAR_LABELS = {
+      money: 'Money', home: 'Home Value', weather: 'Weather',
+      safety: 'Safety', foodmpc: 'Food & Builds', career: 'BLS Career', edu: 'Education'
+    };
+
+    let activeMode = 'dual';
+    let activeFiling = 'mfj';
+    let activeKids = 0;
+    let showLimit = 5;
+    let useNewBuyerTax = true;
+    let useNorthDallasSuburb = false;
+    let includeNC = true;
+    let includeEdu = true;
+    let selectedIds = [];
+
+    const sliders = {
+      money: document.getElementById('w-money'),
+      home: document.getElementById('w-home'),
+      weather: document.getElementById('w-weather'),
+      safety: document.getElementById('w-safety'),
+      foodmpc: document.getElementById('w-foodmpc'),
+      career: document.getElementById('w-career'),
+      edu: document.getElementById('w-edu')
+    };
+
+    const weights = { money: 30, home: 15, weather: 15, safety: 10, foodmpc: 10, career: 10, edu: 10 };
+    let savedEduWeight = 10;
+
+    function setCoupledWeight(changedKey, targetVal) {
+      const activeKeys = includeEdu
+        ? ['money', 'home', 'weather', 'safety', 'foodmpc', 'career', 'edu']
+        : ['money', 'home', 'weather', 'safety', 'foodmpc', 'career'];
+      const v = Math.max(0, Math.min(100, parseFloat(targetVal) || 0));
+      const others = activeKeys.filter(k => k !== changedKey);
+      const otherSum = others.reduce((acc, k) => acc + weights[k], 0);
+      const rem = 100 - v;
+      weights[changedKey] = v;
+      if (otherSum > 0.0001) {
+        others.forEach(k => { weights[k] = weights[k] * (rem / otherSum); });
+      } else if (others.length > 0) {
+        others.forEach(k => { weights[k] = rem / others.length; });
+      }
+    }
+
+    const fmtUSD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const fmtSignedUSD = v => (v >= 0 ? '+' : '−') + fmtUSD.format(Math.abs(Math.round(v)));
+
+    function syncSlider(s) {
+      const min = parseFloat(s.min), max = parseFloat(s.max), val = parseFloat(s.value);
+      s.style.setProperty('--progress', `${((val - min) / (max - min)) * 100}%`);
+    }
+
+    function getDaycareInfo(m) {
+      if (activeKids === 0) return { nom: 0, real: 0, label: '$0 (0 kids)' };
+      if (activeMode === 'swe' && activeFiling === 'mfj') {
+        return { nom: 0, real: 0, label: '$0 (Stay-at-home)' };
+      }
+      const nom = activeKids === 1 ? m.daycare1 : (activeKids === 2 ? m.daycare2 : m.daycare3);
+      const real = Math.round(nom / (m.nonHRPP / 100));
+      const tag = activeKids === 1 ? '1 infant' : (activeKids === 2 ? 'infant + pre-K' : 'inf + tod + pre-K');
+      return { nom, real, label: `${fmtUSD.format(nom)}/yr (${tag})` };
+    }
+
+    function renderCompare(scored, activeKeys) {
+      const card = document.getElementById('compare-card');
+      selectedIds = selectedIds.filter(id => scored.some(m => m.id === id));
+      if (selectedIds.length < 2) {
+        card.classList.add('is-hidden');
+        document.getElementById('board-hint').textContent = selectedIds.length === 1
+          ? 'Click 1 more metro to compare'
+          : 'Click any 2 metros to compare';
+        return;
+      }
+
+      const a = scored.find(m => m.id === selectedIds[0]);
+      const b = scored.find(m => m.id === selectedIds[1]);
+      const rkA = scored.indexOf(a) + 1;
+      const rkB = scored.indexOf(b) + 1;
+      document.getElementById('board-hint').textContent = `Comparing ${a.name} vs. ${b.name}`;
+      document.getElementById('compare-title').textContent = `A: ${a.name}, ${a.st} (#${rkA})  vs.  B: ${b.name}, ${b.st} (#${rkB})`;
+
+      const dScore = a.total - b.total;
+      const dLeft = a.leftVal - b.leftVal;
+      const dPiti = a.piti - b.piti;
+      const dDay = a.dc.nom - b.dc.nom;
+      const dAplus = a.aplusPrice - b.aplusPrice;
+
+      const deltaCls = (v, higherBetter = true) => {
+        if (Math.abs(v) < 0.05) return 'delta-eq';
+        return (higherBetter ? v > 0 : v < 0) ? 'delta-pos' : 'delta-neg';
+      };
+
+      const rows = [
+        ['Overall Score', `${a.total.toFixed(1)}`, `${b.total.toFixed(1)}`, `${dScore >= 0 ? '+' : '−'}${Math.abs(dScore).toFixed(1)} pts`, deltaCls(dScore, true)],
+        ['Net Real Leftover / yr', fmtUSD.format(a.leftVal), fmtUSD.format(b.leftVal), fmtSignedUSD(dLeft), deltaCls(dLeft, true)],
+        ['Median Home · Monthly PITI', `${fmtUSD.format(a.homePrice)} · ${fmtUSD.format(a.piti)}/mo`, `${fmtUSD.format(b.homePrice)} · ${fmtUSD.format(b.piti)}/mo`, `${fmtSignedUSD(dPiti)}/mo`, deltaCls(dPiti, false)],
+        [useNewBuyerTax ? 'Eff. Prop Tax (New Buyer)' : 'Eff. Prop Tax (State Avg)', `${a.propTax.toFixed(2)}%`, `${b.propTax.toFixed(2)}%`, `${(a.propTax - b.propTax >= 0 ? '+' : '−')}${Math.abs(a.propTax - b.propTax).toFixed(2)}%`, deltaCls(a.propTax - b.propTax, false)],
+        ['BLS 21-1018 Clinician (75th)', fmtUSD.format(a.clin), fmtUSD.format(b.clin), fmtSignedUSD(a.clin - b.clin), deltaCls(a.clin - b.clin, true)],
+        [useNorthDallasSuburb ? 'Flagship Suburb Crime/100k' : 'Principal City Crime/100k', useNorthDallasSuburb ? `${a.suburbName} (${a.suburbCrime})` : `${a.cityCrime}`, useNorthDallasSuburb ? `${b.suburbName} (${b.suburbCrime})` : `${b.cityCrime}`, `${((useNorthDallasSuburb ? a.suburbCrime - b.suburbCrime : a.cityCrime - b.cityCrime) >= 0 ? '+' : '−')}${Math.abs(useNorthDallasSuburb ? a.suburbCrime - b.suburbCrime : a.cityCrime - b.cityCrime).toFixed(1)}`, deltaCls(useNorthDallasSuburb ? a.suburbCrime - b.suburbCrime : a.cityCrime - b.cityCrime, false)],
+        ['Annual Daycare (2026)', a.dc.label, b.dc.label, dDay === 0 ? 'Even' : `${fmtSignedUSD(dDay)}/yr`, deltaCls(dDay, false)],
+        ['Flagship ISD (2027 Niche)', `${a.isd} (#${a.nicheRk}) · ${fmtUSD.format(a.aplusPrice)}`, `${b.isd} (#${b.nicheRk}) · ${fmtUSD.format(b.aplusPrice)}`, fmtSignedUSD(dAplus), deltaCls(dAplus, false)],
+        ['BLS SWE Jobs · LQ', `${(a.jobs/1000).toFixed(1)}k · ${a.lq.toFixed(2)}x`, `${(b.jobs/1000).toFixed(1)}k · ${b.lq.toFixed(2)}x`, `${a.jobs >= b.jobs ? '+' : '−'}${(Math.abs(a.jobs - b.jobs)/1000).toFixed(1)}k`, deltaCls(a.jobs - b.jobs, true)]
+      ];
+
+      const tbl = document.getElementById('compare-table');
+      tbl.replaceChildren();
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      ['Metric', `A: ${a.name}`, `B: ${b.name}`, 'A vs. B'].forEach((t, i) => {
+        const th = document.createElement('th');
+        if (i > 0) th.className = 'num';
+        th.textContent = t;
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr);
+      const tbody = document.createElement('tbody');
+      rows.forEach(([label, va, vb, diff, cls]) => {
+        const tr = document.createElement('tr');
+        const td0 = document.createElement('td'); td0.textContent = label;
+        const td1 = document.createElement('td'); td1.className = 'num'; td1.textContent = va;
+        const td2 = document.createElement('td'); td2.className = 'num'; td2.textContent = vb;
+        const td3 = document.createElement('td'); td3.className = `num ${cls}`; td3.textContent = diff;
+        tr.append(td0, td1, td2, td3);
+        tbody.appendChild(tr);
+      });
+      tbl.append(thead, tbody);
+
+      const pdEl = document.getElementById('pillar-diffs');
+      pdEl.replaceChildren();
+      activeKeys.forEach(k => {
+        const d = a.parts[k] - b.parts[k];
+        const chip = document.createElement('span');
+        chip.className = 'pdiff-chip';
+        const sign = d >= 0 ? '+' : '−';
+        const cls = Math.abs(d) < 0.05 ? 'delta-eq' : (d > 0 ? 'delta-pos' : 'delta-neg');
+        chip.innerHTML = `${PILLAR_LABELS[k]}: <span class="${cls}">${sign}${Math.abs(d).toFixed(1)}</span>`;
+        pdEl.appendChild(chip);
+      });
+
+      card.classList.remove('is-hidden');
+    }
+
+    function render() {
+      document.getElementById('row-edu').classList.toggle('is-hidden', !includeEdu);
+      document.getElementById('legend-edu').classList.toggle('is-hidden', !includeEdu);
+
+      const activeKeys = includeEdu
+        ? ['money', 'home', 'weather', 'safety', 'foodmpc', 'career', 'edu']
+        : ['money', 'home', 'weather', 'safety', 'foodmpc', 'career'];
+
+      let sumW = activeKeys.reduce((acc, k) => acc + weights[k], 0);
+      if (sumW <= 0) {
+        activeKeys.forEach(k => { weights[k] = 100 / activeKeys.length; });
+        sumW = 100;
+      } else if (Math.abs(sumW - 100) > 0.001) {
+        activeKeys.forEach(k => { weights[k] = (weights[k] / sumW) * 100; });
+        sumW = 100;
+      }
+      const normW = {};
+      for (const k of Object.keys(sliders)) {
+        if (!activeKeys.includes(k)) {
+          normW[k] = 0;
+          sliders[k].value = 0;
+          syncSlider(sliders[k]);
+          document.getElementById('v-' + k).textContent = '0%';
+        } else {
+          normW[k] = weights[k] / 100;
+          sliders[k].value = weights[k].toFixed(1);
+          syncSlider(sliders[k]);
+          document.getElementById('v-' + k).textContent = `${Math.round(weights[k])}%`;
+        }
+      }
+
+      const leftKey = `${activeMode}_${activeFiling}`;
+      const pool = (includeNC ? ALL_METROS : ALL_METROS.filter(m => m.st !== 'NC')).map(m => {
+        const dc = getDaycareInfo(m);
+        const baseLeft = (useNewBuyerTax ? m.leftNB : m.leftSA)[leftKey];
+        const piti = useNewBuyerTax ? m.pitiNB : m.pitiSA;
+        const propTax = useNewBuyerTax ? m.propTaxNB : m.propTaxSA;
+        const netLeft = baseLeft - dc.real;
+        return { ...m, dc, piti, propTax, netLeft };
+      });
+
+      const leftVals = pool.map(m => m.netLeft);
+      const minL = Math.min(...leftVals), maxL = Math.max(...leftVals);
+      const eduVals = pool.map(m => m.rawEdu);
+      const minE = Math.min(...eduVals), maxE = Math.max(...eduVals);
+
+      const scored = pool.map(m => {
+        const leftVal = m.netLeft;
+        const moneyScore = calcMoneyScore(leftVal);
+        const eduNorm = m.rawEdu;
+        const safetyScore = useNorthDallasSuburb ? m.safetySuburb : m.safety;
+        const parts = {
+          money: moneyScore * normW.money,
+          home: m.home * normW.home,
+          weather: m.weather * normW.weather,
+          safety: safetyScore * normW.safety,
+          foodmpc: m.foodmpc * normW.foodmpc,
+          career: m.career * normW.career,
+          edu: includeEdu ? eduNorm * normW.edu : 0
+        };
+        const total = Math.max(0, parts.money + parts.home + parts.weather + parts.safety + parts.foodmpc + parts.career + parts.edu);
+        return { ...m, leftVal, eduNorm, total, parts };
+      }).sort((a, b) => b.total - a.total);
+
+      const winner = scored[0];
+      const dfwIdx = scored.findIndex(m => m.id === 'dfw');
+      const dfw = scored[dfwIdx];
+      const topNc = scored.find(m => m.st === 'NC');
+      const topCa = scored.find(m => m.st === 'CA');
+      const sd = scored.find(m => m.id === 'sd');
+
+      const sahmTag = (activeKids > 0 && activeMode === 'swe' && activeFiling === 'mfj') ? ' · SAHM $0' : '';
+      document.getElementById('kpi-winner').textContent = `${winner.name}, ${winner.st}`;
+      document.getElementById('kpi-winner-sub').textContent = `Score ${winner.total.toFixed(1)} / 100${sahmTag}`;
+      document.getElementById('kpi-dfw').textContent = `#${dfwIdx + 1} (${dfw.total.toFixed(1)})`;
+      document.getElementById('kpi-dfw-sub').textContent = includeEdu
+        ? `${fmtUSD.format(dfw.leftVal)} · Ed ${dfw.eduNorm.toFixed(0)}`
+        : `${fmtUSD.format(dfw.leftVal)} · 59.6k SWE`;
+      if (topNc) {
+        document.getElementById('kpi-nc').textContent = topNc.name;
+        document.getElementById('kpi-nc-sub').textContent = includeEdu
+          ? `${topNc.total.toFixed(1)} · Ed ${topNc.eduNorm.toFixed(0)}`
+          : `${topNc.total.toFixed(1)} · ${fmtUSD.format(topNc.leftVal)}`;
+      } else {
+        document.getElementById('kpi-nc').textContent = 'Hidden';
+        document.getElementById('kpi-nc-sub').textContent = 'Toggle NC chip on';
+      }
+      document.getElementById('kpi-ca').textContent = topCa.name;
+      document.getElementById('kpi-ca-sub').textContent = `${topCa.total.toFixed(1)} · SD ${sd.total.toFixed(1)}`;
+
+      const listEl = document.getElementById('metro-list');
+      listEl.replaceChildren();
+      const visible = scored.slice(0, showLimit);
+      const colors = {
+        money: 'var(--chart-1)', home: 'var(--chart-3)', weather: 'var(--chart-8)',
+        safety: 'var(--chart-7)', foodmpc: 'var(--chart-4)', career: 'var(--chart-2)', edu: 'var(--chart-6)'
+      };
+
+      visible.forEach((m, idx) => {
+        const selPos = selectedIds.indexOf(m.id);
+        const row = document.createElement('div');
+        row.className = 'metro-row' + (selPos !== -1 ? ' is-sel' : '');
+        row.addEventListener('click', () => {
+          const i = selectedIds.indexOf(m.id);
+          if (i !== -1) {
+            selectedIds.splice(i, 1);
+          } else if (selectedIds.length < 2) {
+            selectedIds.push(m.id);
+          } else {
+            selectedIds = [selectedIds[0], m.id];
+          }
+          render();
+        });
+
+        const rank = document.createElement('div');
+        rank.className = 'rank-badge' + (idx === 0 ? ' is-top' : '');
+        rank.textContent = `#${idx + 1}`;
+
+        const info = document.createElement('div');
+        const nm = document.createElement('div');
+        nm.className = 'metro-name';
+        nm.textContent = `${m.name}, ${m.st}`;
+        const MIT_FLOOR = { single: [15150, 28036, 33103, 37608], mfj: [28396, 34953, 39105, 43781] };
+        const mitFloor = (MIT_FLOOR[activeFiling] || MIT_FLOOR.mfj)[activeKids] || 28396;
+        if (m.leftVal < -10000) {
+          const po = document.createElement('span');
+          po.className = 'priced-out-pill';
+          po.textContent = 'Priced Out';
+          po.title = 'Structural real deficit exceeds -$10,000/yr';
+          nm.appendChild(po);
+        } else if (m.leftVal < 0) {
+          const sd = document.createElement('span');
+          sd.className = 'small-deficit-pill';
+          sd.textContent = 'Small Deficit';
+          sd.title = 'Small annual real deficit ($0 to -$10,000/yr)';
+          nm.appendChild(sd);
+        } else if (m.leftVal < mitFloor) {
+          const tb = document.createElement('span');
+          tb.className = 'tight-budget-pill';
+          tb.textContent = 'Tight Budget';
+          tb.title = `Below MIT 2026 non-housing essentials floor ($${mitFloor.toLocaleString()}/yr for ${activeFiling.toUpperCase()}, ${activeKids} kid${activeKids === 1 ? '' : 's'})`;
+          nm.appendChild(tb);
+        }
+        if (selPos !== -1) {
+          const pill = document.createElement('span');
+          pill.className = 'sel-pill';
+          pill.textContent = selPos === 0 ? 'A' : 'B';
+          nm.appendChild(pill);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'metro-meta';
+        meta.textContent = includeEdu
+          ? `${fmtUSD.format(m.leftVal)} · Ed ${m.eduNorm.toFixed(0)}`
+          : `${fmtUSD.format(m.leftVal)} · ${(m.jobs / 1000).toFixed(1)}k SWE`;
+        info.append(nm, meta);
+
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        for (const k of activeKeys) {
+          const seg = document.createElement('div');
+          seg.className = 'bar-seg';
+          seg.style.width = `${m.parts[k].toFixed(2)}%`;
+          seg.style.background = colors[k];
+          seg.title = `${PILLAR_LABELS[k]}: +${m.parts[k].toFixed(1)} pts`;
+          track.appendChild(seg);
+        }
+
+        const sc = document.createElement('div');
+        sc.className = 'score-num';
+        sc.textContent = m.total.toFixed(1);
+
+        row.append(rank, info, track, sc);
+        listEl.appendChild(row);
+      });
+
+      renderCompare(scored, activeKeys);
+    }
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeMode = btn.dataset.mode;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-filing]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-filing]').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeFiling = btn.dataset.filing;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-kids]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-kids]').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeKids = parseInt(btn.dataset.kids, 10);
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-limit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-limit]').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        showLimit = parseInt(btn.dataset.limit, 10);
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach(c => c.classList.remove('is-active'));
+        chip.classList.add('is-active');
+        const p = PRESETS[chip.dataset.preset];
+        for (const k of Object.keys(p)) {
+          weights[k] = p[k];
+          sliders[k].value = p[k];
+        }
+        if (chip.dataset.preset === 'family' && !includeEdu) {
+          includeEdu = true;
+          document.getElementById('btn-edu').classList.add('is-active');
+        }
+        render();
+      });
+    });
+
+    document.getElementById('btn-proptax').addEventListener('click', e => {
+      useNewBuyerTax = !useNewBuyerTax;
+      e.target.classList.toggle('is-active', useNewBuyerTax);
+      render();
+    });
+
+    document.getElementById('btn-suburb').addEventListener('click', e => {
+      useNorthDallasSuburb = !useNorthDallasSuburb;
+      e.currentTarget.classList.toggle('is-active', useNorthDallasSuburb);
+      render();
+    });
+
+    document.getElementById('btn-nc').addEventListener('click', e => {
+      includeNC = !includeNC;
+      e.currentTarget.classList.toggle('is-active', includeNC);
+      render();
+    });
+
+    document.getElementById('btn-edu').addEventListener('click', e => {
+      if (includeEdu) {
+        savedEduWeight = weights.edu > 0 ? weights.edu : 10;
+        includeEdu = false;
+      } else {
+        includeEdu = true;
+        const others = ['money', 'home', 'weather', 'safety', 'foodmpc', 'career'];
+        const rem = Math.max(0, 100 - savedEduWeight);
+        const oSum = others.reduce((a, k) => a + weights[k], 0);
+        weights.edu = savedEduWeight;
+        if (oSum > 0) others.forEach(k => { weights[k] = weights[k] * (rem / oSum); });
+      }
+      e.currentTarget.classList.toggle('is-active', includeEdu);
+      render();
+    });
+
+    document.getElementById('btn-clear-cmp').addEventListener('click', () => {
+      selectedIds = [];
+      render();
+    });
+
+    Object.entries(sliders).forEach(([key, s]) => {
+      const onSlide = () => {
+        document.querySelectorAll('[data-preset]').forEach(c => c.classList.remove('is-active'));
+        setCoupledWeight(key, s.value);
+        render();
+      };
+      s.addEventListener('input', onSlide);
+      s.addEventListener('change', onSlide);
+      s.addEventListener('pointerdown', e => e.stopPropagation());
+    });
+
+    render();
+  
+
+    // Top-level website tab switching (Interactive Matrix vs. README & Workbook Guide)
+    document.querySelectorAll('[data-site-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.siteTab;
+        document.querySelectorAll('[data-site-tab]').forEach(b => {
+          const active = b.dataset.siteTab === target;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.getElementById('panel-matrix').classList.toggle('is-hidden', target !== 'matrix');
+        document.getElementById('panel-readme').classList.toggle('is-hidden', target !== 'readme');
+      });
+    });
+
+  </script>
+</body>
+</html>
