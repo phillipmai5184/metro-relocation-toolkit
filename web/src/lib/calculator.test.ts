@@ -21,6 +21,7 @@ import {
   computeCityMetrics,
   getColorForRate,
 } from './dfwTax';
+import { calcCustomFica2026, getMetroByEngineRow, runStressTest } from './stressTest';
 import type { CareerMode, FilingStatus } from './types';
 
 interface LegacyMetro {
@@ -258,5 +259,75 @@ describe('DFW 2026 Property Tax Map calculations parity', () => {
     expect(pisd.isdName).toContain('Prosper ISD');
     expect(getColorForRate(1.35, false)).toBe('#059669');
     expect(getColorForRate(2.25, true)).toBe('#e11d48');
+  });
+});
+
+describe('Custom Cash-Flow & Builder Buydown Stress-Tester', () => {
+  it('matches DFW Model Engine baseline when using BLS wages, 6.41%, and zero surcharges', () => {
+    const dfw = getMetroByEngineRow(13);
+    const res = runStressTest({
+      engineRow: 13,
+      earnerMode: 'dual',
+      salary1: dfw.Inc_SWE,
+      salary2: dfw.Inc_Clin,
+      filing: 'mfj',
+      kids: 0,
+      sahmZeroDaycare: true,
+      homePrice: dfw.HomePrice,
+      downPaymentPct: 0.2,
+      mortgageRate: 0.0641,
+      useNewBuyerTax: true,
+      monthlyHoa: 0,
+      mudPidRatePct: 0,
+      commuteDays: 5,
+      includeAutoGas: true,
+    });
+    expect(Math.round(res.monthlyBasePiti)).toBe(Math.round(dfw.T1_MonthlyPITI));
+    expect(Math.abs(res.realLeftover - dfw.T1_BuyerLeft)).toBeLessThanOrEqual(2);
+    expect(res.warningTier).toBeNull();
+  });
+
+  it('models 4.99% builder promo savings, 7.21% stress increase, and HOA + MUD/PID surcharges', () => {
+    const base = {
+      engineRow: 13,
+      earnerMode: 'dual' as const,
+      salary1: 150000,
+      salary2: 80000,
+      filing: 'mfj' as const,
+      kids: 1 as const,
+      sahmZeroDaycare: true,
+      homePrice: 600000,
+      downPaymentPct: 0.2,
+      useNewBuyerTax: true,
+      monthlyHoa: 0,
+      mudPidRatePct: 0,
+      commuteDays: 5,
+      includeAutoGas: true,
+    };
+
+    const promo499 = runStressTest({ ...base, mortgageRate: 0.0499 });
+    const market641 = runStressTest({ ...base, mortgageRate: 0.0641 });
+    const stress721 = runStressTest({ ...base, mortgageRate: 0.0721 });
+
+    expect(promo499.monthlyPI).toBeLessThan(market641.monthlyPI);
+    expect(stress721.monthlyPI).toBeGreaterThan(market641.monthlyPI);
+    expect(promo499.realLeftover).toBeGreaterThan(market641.realLeftover);
+    expect(stress721.realLeftover).toBeLessThan(market641.realLeftover);
+
+    // Adding $200/mo HOA + 0.80% MUD/PID ($400/mo on $600k) adds exactly $600/mo housing
+    const withSurcharges = runStressTest({
+      ...base,
+      mortgageRate: 0.0641,
+      monthlyHoa: 200,
+      mudPidRatePct: 0.8,
+    });
+    expect(withSurcharges.monthlyHoa).toBe(200);
+    expect(withSurcharges.monthlyMudPid).toBeCloseTo(400, 2);
+    expect(withSurcharges.monthlyTotalHousing - market641.monthlyTotalHousing).toBeCloseTo(600, 2);
+
+    // Verify 2026 FICA cap ($184,500 per earner)
+    const soloHigh = calcCustomFica2026(250000, 0, 'solo', 'single');
+    const expectedSolo = 0.062 * 184500 + 0.0145 * 250000 + 0.009 * 50000;
+    expect(soloHigh).toBeCloseTo(expectedSolo, 2);
   });
 });
