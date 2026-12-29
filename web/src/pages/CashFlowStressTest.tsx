@@ -35,18 +35,32 @@ const roundTo5k = (price: number): number => Math.round(price / 5000) * 5000;
 const fmtDeduction = (v: number): string =>
   Math.round(v) === 0 ? '$0' : `−${fmtUSD.format(Math.abs(v))}`;
 
-function StatusBadge({ tier, mitFloor }: { tier: WarningTier; mitFloor: number }) {
+function StatusBadge({
+  tier,
+  mitFloor,
+  compact = false,
+}: {
+  tier: WarningTier;
+  mitFloor: number;
+  compact?: boolean;
+}) {
   if (tier === 'priced_out') {
     return (
-      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-300">
-        Priced Out (&lt; -$10k)
+      <span
+        title="Structural real deficit exceeds -$10,000/yr"
+        className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-300"
+      >
+        {compact ? 'Priced Out' : 'Priced Out (< -$10k)'}
       </span>
     );
   }
   if (tier === 'small_deficit') {
     return (
-      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-300">
-        Small Deficit (-$10k to $0)
+      <span
+        title="Small annual real deficit ($0 to -$10,000/yr)"
+        className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
+      >
+        {compact ? 'Small Deficit' : 'Small Deficit (-$10k to $0)'}
       </span>
     );
   }
@@ -56,7 +70,7 @@ function StatusBadge({ tier, mitFloor }: { tier: WarningTier; mitFloor: number }
         title={`Below MIT Living Wage non-housing essentials floor (${fmtUSD.format(mitFloor)}/yr)`}
         className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
       >
-        Tight Budget (&lt; MIT {fmtUSD.format(mitFloor)})
+        {compact ? 'Tight Budget' : `Tight Budget (< MIT ${fmtUSD.format(mitFloor)})`}
       </span>
     );
   }
@@ -751,7 +765,7 @@ export default function CashFlowStressTest() {
       {/* Bottom 2-Column Outputs: Builder Buydown Matrix + Cash-Flow Waterfall */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Relative Mortgage Rate Sensitivity Matrix */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200">
             <h3 className="text-sm sm:text-base font-bold text-slate-900">
               Mortgage Rate Sensitivity
@@ -760,16 +774,16 @@ export default function CashFlowStressTest() {
               Computed dynamically relative to your selected base rate ({(mortgageRate * 100).toFixed(2)}%, clamped at 2.00% min). Click any row to apply that rate.
             </p>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto lg:overflow-visible">
             <table className="w-full text-xs sm:text-sm tabular-nums">
               <thead className="bg-slate-50 border-b border-slate-200 text-left text-[11px] uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-2.5">Scenario</th>
-                  <th className="px-3 py-2.5 text-right">Rate</th>
-                  <th className="px-3 py-2.5 text-right">All-In / mo</th>
-                  <th className="px-3 py-2.5 text-right">Δ / mo</th>
-                  <th className="px-3 py-2.5 text-right">True Free Cash</th>
-                  <th className="px-4 py-2.5 text-right">MIT Status</th>
+                  <th className="px-3.5 py-2.5">Scenario</th>
+                  <th className="px-2.5 py-2.5 text-right whitespace-nowrap">Rate</th>
+                  <th className="px-2.5 py-2.5 text-right whitespace-nowrap">All-In / mo</th>
+                  <th className="px-2.5 py-2.5 text-right whitespace-nowrap">Δ / mo</th>
+                  <th className="px-2.5 py-2.5 text-right whitespace-nowrap">True Free Cash</th>
+                  <th className="px-3.5 py-2.5 text-right whitespace-nowrap">MIT Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -781,20 +795,20 @@ export default function CashFlowStressTest() {
                       row.isBase ? 'bg-blue-50/90 font-semibold' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <td className="px-4 py-2.5 text-slate-900 font-bold whitespace-nowrap">
+                    <td className="px-3.5 py-2.5 text-slate-900 font-bold leading-snug">
                       <span>{row.label}</span>
-                      <span className="ml-1.5 text-[11px] font-medium text-slate-500">
+                      <span className="ml-1.5 text-[11px] font-medium text-slate-500 whitespace-nowrap">
                         ({row.tag})
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-800 font-semibold">
+                    <td className="px-2.5 py-2.5 text-right text-slate-800 font-semibold whitespace-nowrap">
                       {(row.rate * 100).toFixed(2)}%
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                    <td className="px-2.5 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">
                       {fmtUSD.format(row.res.monthlyTotalHousing)}
                     </td>
                     <td
-                      className={`px-3 py-2.5 text-right font-semibold ${
+                      className={`px-2.5 py-2.5 text-right font-semibold whitespace-nowrap ${
                         row.isBase || Math.abs(row.monthlyDeltaVsBase) < 1
                           ? 'text-slate-400'
                           : row.monthlyDeltaVsBase < 0
@@ -806,11 +820,11 @@ export default function CashFlowStressTest() {
                         ? '$0/mo'
                         : `${fmtSignedUSD(row.monthlyDeltaVsBase)}/mo`}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                    <td className="px-2.5 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">
                       {fmtUSD.format(row.res.trueFreeCash)}
                     </td>
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                      <StatusBadge tier={row.res.warningTier} mitFloor={row.res.mitFloor} />
+                    <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                      <StatusBadge tier={row.res.warningTier} mitFloor={row.res.mitFloor} compact />
                     </td>
                   </tr>
                 ))}
@@ -820,7 +834,7 @@ export default function CashFlowStressTest() {
         </div>
 
         {/* Annual Cash-Flow Waterfall */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h3 className="text-sm sm:text-base font-bold text-slate-900">
               Annual Cash-Flow Breakdown
