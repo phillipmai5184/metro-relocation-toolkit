@@ -33,6 +33,11 @@ MODEL_ENGINE_INPUT_COLS: list[str] = [
     "BT", "BU", "BX", "BY", "BZ", "CA",
 ]
 
+# Extended SSOT input columns appended after legacy A:CA
+EXTENDED_ENGINE_INPUT_COLS: list[tuple[str, str, str]] = [
+    ("CB", "annualRegFee", "Annual_Reg_Fee_2026"),
+]
+
 # Input columns written directly from data/decision_matrix_12.json into Decision Matrix
 DECISION_MATRIX_INPUT_COLS: list[str] = [
     "A", "B", "C",
@@ -108,10 +113,11 @@ def _model_engine_row_formulas(r: int, is_benchmark: bool) -> dict[str, Any]:
         "AR": f"=PMT({t2}!$H$4/12,360,-I{r}*(1-{t2}!$G$4))+(I{r}*J{r}/12)+(AQ{r}/12)",
         "AS": (
             f'=IF({t2}!$J$4="Yes", '
-            f'IF({t2}!$B$4="SWE + BCBA/LCSW/LPC (Dual)", 2, 1)*(M{r} + ({t2}!$K$4/5)*291*N{r}), 0)'
+            f'IF({t2}!$B$4="SWE + BCBA/LCSW/LPC (Dual)", 2, 1)*(M{r} + CB{r} + ({t2}!$K$4/5)*291*N{r}), 0)'
         ),
         "AT": f"=AR{r}*12 + (0.05*$E$4/($AD$4/100))*(AD{r}/100)",
-        "AU": f"=(AO{r} - AT{r} - AS{r} - BV{r})/((0.5*AE{r}+0.5*AF{r})/(0.5*$AE$4+0.5*$AF$4))",
+        "AU": f"=(AO{r} - AT{r} - AS{r} - BV{r} - CC{r})/((0.5*AE{r}+0.5*AF{r})/(0.5*$AE$4+0.5*$AF$4))",
+        "CC": f"=I{r}*CA{r}*0.01",
         "AV": f"=(AR{r}*12)/0.28",
         "AW": f'=IF(AND({t2}!$D$4="Yes",{t2}!$F$4="Yes"), MAX(0, AL{r}-AM{r}), 0)',
         "AX": '""' if is_benchmark else f"=AU{r}+ROW()*0.000001",
@@ -232,10 +238,18 @@ def build_workbook(
     if len(all_engine_records) != 41:
         raise ValueError(f"Expected 41 Model Engine rows (benchmark + 40 metros), got {len(all_engine_records)}")
 
+    # Add headers for extended v3.8 columns (CB: Annual_Reg_Fee_2026, CC: T1_MaintReserve)
+    for col_letter, _key, header_label in EXTENDED_ENGINE_INPUT_COLS:
+        ws_engine.cell(row=3, column=column_index_from_string(col_letter)).value = header_label
+    ws_engine.cell(row=3, column=column_index_from_string("CC")).value = "T1_MaintReserve"
+
     for row_idx, rec in zip(range(4, 45), all_engine_records, strict=True):
         # Write all literal inputs from JSON
         for col_letter in MODEL_ENGINE_INPUT_COLS:
             key = engine_col_to_key[col_letter]
+            ws_engine.cell(row=row_idx, column=column_index_from_string(col_letter)).value = rec[key]
+
+        for col_letter, key, _header_label in EXTENDED_ENGINE_INPUT_COLS:
             ws_engine.cell(row=row_idx, column=column_index_from_string(col_letter)).value = rec[key]
 
         # Write all dynamic formulas

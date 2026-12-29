@@ -2,9 +2,12 @@
   "metadata": {
     "source_file": "legacy/2025_2026_Metro_Income_Adjusted_COL.xlsx",
     "sheet_name": "Model Engine (Auto-Calc)",
-    "version": "v3.7",
+    "version": "v3.8",
     "column_range": "A:CA",
     "column_count": 79,
+    "extended_columns": [
+      "CB:annualRegFee"
+    ],
     "benchmark_row": 4,
     "metro_row_range": [
       5,
@@ -407,6 +410,13 @@
         "key": "Structure_Share",
         "header": "Structure_Share"
       }
+    ],
+    "extended_column_defs": [
+      {
+        "col": "CB",
+        "key": "annualRegFee",
+        "header": "Annual_Reg_Fee_2026"
+      }
     ]
   },
   "benchmark": {
@@ -489,7 +499,8 @@
     "Daycare_3Kids": 47370,
     "PropTax_StateAvg": 0.0099,
     "PropTax_NewBuyer": 0.0099,
-    "Structure_Share": 0.7
+    "Structure_Share": 0.7,
+    "annualRegFee": 225
   },
   "metros": [
     {
@@ -572,7 +583,8 @@
       "Daycare_3Kids": 37350,
       "PropTax_StateAvg": 0.0079,
       "PropTax_NewBuyer": 0.0079,
-      "Structure_Share": 0.76
+      "Structure_Share": 0.76,
+      "annualRegFee": 20
     },
     {
       "engine_row": 6,
@@ -654,7 +666,8 @@
       "Daycare_3Kids": 40210,
       "PropTax_StateAvg": 0.014,
       "PropTax_NewBuyer": 0.0183,
-      "Structure_Share": 0.68
+      "Structure_Share": 0.68,
+      "annualRegFee": 80
     },
     {
       "engine_row": 7,
@@ -736,7 +749,8 @@
       "Daycare_3Kids": 56120,
       "PropTax_StateAvg": 0.0092,
       "PropTax_NewBuyer": 0.0092,
-      "Structure_Share": 0.72
+      "Structure_Share": 0.72,
+      "annualRegFee": 111
     },
     {
       "engine_row": 8,
@@ -818,7 +832,8 @@
       "Daycare_3Kids": 76070,
       "PropTax_StateAvg": 0.01,
       "PropTax_NewBuyer": 0.01,
-      "Structure_Share": 0.49
+      "Structure_Share": 0.49,
+      "annualRegFee": 435
     },
     {
       "engine_row": 9,
@@ -900,7 +915,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0066,
       "PropTax_NewBuyer": 0.008,
-      "Structure_Share": 0.74
+      "Structure_Share": 0.74,
+      "annualRegFee": 320
     },
     {
       "engine_row": 10,
@@ -982,7 +998,8 @@
       "Daycare_3Kids": 59870,
       "PropTax_StateAvg": 0.0188,
       "PropTax_NewBuyer": 0.0188,
-      "Structure_Share": 0.73
+      "Structure_Share": 0.73,
+      "annualRegFee": 151
     },
     {
       "engine_row": 11,
@@ -1064,7 +1081,8 @@
       "Daycare_3Kids": 44900,
       "PropTax_StateAvg": 0.0136,
       "PropTax_NewBuyer": 0.0136,
-      "Structure_Share": 0.77
+      "Structure_Share": 0.77,
+      "annualRegFee": 56
     },
     {
       "engine_row": 12,
@@ -1146,7 +1164,8 @@
       "Daycare_3Kids": 44900,
       "PropTax_StateAvg": 0.0136,
       "PropTax_NewBuyer": 0.0136,
-      "Structure_Share": 0.78
+      "Structure_Share": 0.78,
+      "annualRegFee": 56
     },
     {
       "engine_row": 13,
@@ -1228,7 +1247,8 @@
       "Daycare_3Kids": 33930,
       "PropTax_StateAvg": 0.014,
       "PropTax_NewBuyer": 0.0187,
-      "Structure_Share": 0.76
+      "Structure_Share": 0.76,
+      "annualRegFee": 80
     },
     {
       "engine_row": 14,
@@ -1310,7 +1330,8 @@
       "Daycare_3Kids": 73080,
       "PropTax_StateAvg": 0.005,
       "PropTax_NewBuyer": 0.005,
-      "Structure_Share": 0.62
+      "Structure_Share": 0.62,
+      "annualRegFee": 420
     },
     {
       "engine_row": 15,
@@ -1392,7 +1413,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0119,
       "PropTax_NewBuyer": 0.0119,
-      "Structure_Share": 0.8
+      "Structure_Share": 0.8,
+      "annualRegFee": 205
     },
     {
       "engine_row": 16,
@@ -1474,7 +1496,8 @@
       "Daycare_3Kids": 33140,
       "PropTax_StateAvg": 0.014,
       "PropTax_NewBuyer": 0.0167,
-      "Structure_Share": 0.78
+      "Structure_Share": 0.78,
+      "annualRegFee": 80
     },
     {
       "engine_row": 17,
@@ -1556,7 +1579,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0076,
       "PropTax_NewBuyer": 0.0076,
-      "Structure_Share": 0.82
+      "Structure_Share": 0.82,
+      "annualRegFee": 360
     },
     {
       "engine_row": 18,
@@ -1638,7 +1662,8 @@
       "Daycare_3Kids": 41780,
       "PropTax_StateAvg": 0.0078,
       "PropTax_NewBuyer": 0.0157,
-      "Structure_Share": 0.75
+      "Structure_Share": 0.75,
+      "annualRegFee": 46
     },
     {
       "engine_row": 19,
@@ -1720,7 +1745,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0089,
       "PropTax_NewBuyer": 0.0089,
-      "Structure_Share": 0.78
+      "Structure_Share": 0.78,
+      "annualRegFee": 385
     },
     {
       "engine_row": 20,
@@ -1802,7 +1828,8 @@
       "Daycare_3Kids": 41780,
       "PropTax_StateAvg": 0.005,
       "PropTax_NewBuyer": 0.005,
-      "Structure_Share": 0.7
+      "Structure_Share": 0.7,
+      "annualRegFee": 400
     },
     {
       "engine_row": 21,
@@ -1884,7 +1911,8 @@
       "Daycare_3Kids": 65450,
       "PropTax_StateAvg": 0.007,
       "PropTax_NewBuyer": 0.0118,
-      "Structure_Share": 0.45
+      "Structure_Share": 0.45,
+      "annualRegFee": 533
     },
     {
       "engine_row": 22,
@@ -1966,7 +1994,8 @@
       "Daycare_3Kids": 45900,
       "PropTax_StateAvg": 0.0078,
       "PropTax_NewBuyer": 0.0173,
-      "Structure_Share": 0.6
+      "Structure_Share": 0.6,
+      "annualRegFee": 46
     },
     {
       "engine_row": 23,
@@ -2048,7 +2077,8 @@
       "Daycare_3Kids": 56540,
       "PropTax_StateAvg": 0.0132,
       "PropTax_NewBuyer": 0.0132,
-      "Structure_Share": 0.74
+      "Structure_Share": 0.74,
+      "annualRegFee": 110
     },
     {
       "engine_row": 24,
@@ -2130,7 +2160,8 @@
       "Daycare_3Kids": 58000,
       "PropTax_StateAvg": 0.01,
       "PropTax_NewBuyer": 0.01,
-      "Structure_Share": 0.74
+      "Structure_Share": 0.74,
+      "annualRegFee": 350
     },
     {
       "engine_row": 25,
@@ -2212,7 +2243,8 @@
       "Daycare_3Kids": 44900,
       "PropTax_StateAvg": 0.0052,
       "PropTax_NewBuyer": 0.0052,
-      "Structure_Share": 0.73
+      "Structure_Share": 0.73,
+      "annualRegFee": 80
     },
     {
       "engine_row": 26,
@@ -2294,7 +2326,8 @@
       "Daycare_3Kids": 80420,
       "PropTax_StateAvg": 0.013,
       "PropTax_NewBuyer": 0.013,
-      "Structure_Share": 0.54
+      "Structure_Share": 0.54,
+      "annualRegFee": 85
     },
     {
       "engine_row": 27,
@@ -2376,7 +2409,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0078,
       "PropTax_NewBuyer": 0.0152,
-      "Structure_Share": 0.73
+      "Structure_Share": 0.73,
+      "annualRegFee": 46
     },
     {
       "engine_row": 28,
@@ -2458,7 +2492,8 @@
       "Daycare_3Kids": 54250,
       "PropTax_StateAvg": 0.0126,
       "PropTax_NewBuyer": 0.0126,
-      "Structure_Share": 0.78
+      "Structure_Share": 0.78,
+      "annualRegFee": 45
     },
     {
       "engine_row": 29,
@@ -2540,7 +2575,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0048,
       "PropTax_NewBuyer": 0.0048,
-      "Structure_Share": 0.71
+      "Structure_Share": 0.71,
+      "annualRegFee": 455
     },
     {
       "engine_row": 30,
@@ -2622,7 +2658,8 @@
       "Daycare_3Kids": 46780,
       "PropTax_StateAvg": 0.0126,
       "PropTax_NewBuyer": 0.0126,
-      "Structure_Share": 0.82
+      "Structure_Share": 0.82,
+      "annualRegFee": 45
     },
     {
       "engine_row": 31,
@@ -2704,7 +2741,8 @@
       "Daycare_3Kids": 69430,
       "PropTax_StateAvg": 0.0081,
       "PropTax_NewBuyer": 0.0081,
-      "Structure_Share": 0.62
+      "Structure_Share": 0.62,
+      "annualRegFee": 76
     },
     {
       "engine_row": 32,
@@ -2786,7 +2824,8 @@
       "Daycare_3Kids": 55590,
       "PropTax_StateAvg": 0.0066,
       "PropTax_NewBuyer": 0.0091,
-      "Structure_Share": 0.72
+      "Structure_Share": 0.72,
+      "annualRegFee": 320
     },
     {
       "engine_row": 33,
@@ -2868,7 +2907,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0078,
       "PropTax_NewBuyer": 0.0078,
-      "Structure_Share": 0.73
+      "Structure_Share": 0.73,
+      "annualRegFee": 520
     },
     {
       "engine_row": 34,
@@ -2950,7 +2990,8 @@
       "Daycare_3Kids": 43241,
       "PropTax_StateAvg": 0.007,
       "PropTax_NewBuyer": 0.0117,
-      "Structure_Share": 0.65
+      "Structure_Share": 0.65,
+      "annualRegFee": 533
     },
     {
       "engine_row": 35,
@@ -3032,7 +3073,8 @@
       "Daycare_3Kids": 53010,
       "PropTax_StateAvg": 0.007,
       "PropTax_NewBuyer": 0.0115,
-      "Structure_Share": 0.66
+      "Structure_Share": 0.66,
+      "annualRegFee": 533
     },
     {
       "engine_row": 36,
@@ -3114,7 +3156,8 @@
       "Daycare_3Kids": 44900,
       "PropTax_StateAvg": 0.0048,
       "PropTax_NewBuyer": 0.0048,
-      "Structure_Share": 0.64
+      "Structure_Share": 0.64,
+      "annualRegFee": 155
     },
     {
       "engine_row": 37,
@@ -3196,7 +3239,8 @@
       "Daycare_3Kids": 32170,
       "PropTax_StateAvg": 0.014,
       "PropTax_NewBuyer": 0.0185,
-      "Structure_Share": 0.79
+      "Structure_Share": 0.79,
+      "annualRegFee": 80
     },
     {
       "engine_row": 38,
@@ -3278,7 +3322,8 @@
       "Daycare_3Kids": 60470,
       "PropTax_StateAvg": 0.007,
       "PropTax_NewBuyer": 0.0119,
-      "Structure_Share": 0.45
+      "Structure_Share": 0.45,
+      "annualRegFee": 533
     },
     {
       "engine_row": 39,
@@ -3360,7 +3405,8 @@
       "Daycare_3Kids": 84770,
       "PropTax_StateAvg": 0.007,
       "PropTax_NewBuyer": 0.0118,
-      "Structure_Share": 0.38
+      "Structure_Share": 0.38,
+      "annualRegFee": 533
     },
     {
       "engine_row": 40,
@@ -3442,7 +3488,8 @@
       "Daycare_3Kids": 78540,
       "PropTax_StateAvg": 0.007,
       "PropTax_NewBuyer": 0.0119,
-      "Structure_Share": 0.3
+      "Structure_Share": 0.3,
+      "annualRegFee": 533
     },
     {
       "engine_row": 41,
@@ -3524,7 +3571,8 @@
       "Daycare_3Kids": 75400,
       "PropTax_StateAvg": 0.0075,
       "PropTax_NewBuyer": 0.0075,
-      "Structure_Share": 0.55
+      "Structure_Share": 0.55,
+      "annualRegFee": 430
     },
     {
       "engine_row": 42,
@@ -3606,7 +3654,8 @@
       "Daycare_3Kids": 41780,
       "PropTax_StateAvg": 0.0089,
       "PropTax_NewBuyer": 0.0089,
-      "Structure_Share": 0.8
+      "Structure_Share": 0.8,
+      "annualRegFee": 385
     },
     {
       "engine_row": 43,
@@ -3688,7 +3737,8 @@
       "Daycare_3Kids": 43020,
       "PropTax_StateAvg": 0.0078,
       "PropTax_NewBuyer": 0.0165,
-      "Structure_Share": 0.73
+      "Structure_Share": 0.73,
+      "annualRegFee": 46
     },
     {
       "engine_row": 44,
@@ -3770,7 +3820,8 @@
       "Daycare_3Kids": 77310,
       "PropTax_StateAvg": 0.006,
       "PropTax_NewBuyer": 0.006,
-      "Structure_Share": 0.58
+      "Structure_Share": 0.58,
+      "annualRegFee": 155
     }
   ]
 }

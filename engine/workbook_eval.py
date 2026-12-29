@@ -118,7 +118,9 @@ def evaluate_model_engine(wb: openpyxl.Workbook) -> dict[int, dict[str, Any]]:
     t3_w_g = float(ws4["D4"].value)
     t3_w_o = float(ws4["E4"].value)
 
-    max_col = column_index_from_string("CA")
+    # Detect whether this workbook includes the v3.8 extended columns (CB: annualRegFee, CC: T1_MaintReserve)
+    has_v38_cols = ws7.cell(row=3, column=column_index_from_string("CB")).value == "Annual_Reg_Fee_2026"
+    max_col = column_index_from_string("CC" if has_v38_cols else "CA")
 
     # First pass: load all literal cells across rows 4..44
     rows: dict[int, dict[str, Any]] = {}
@@ -199,13 +201,18 @@ def evaluate_model_engine(wb: openpyxl.Workbook) -> dict[int, dict[str, Any]]:
         )
         if t1_auto_on:
             t1_cars = 2.0 if t1_mode == "SWE + BCBA/LCSW/LPC (Dual)" else 1.0
-            d["AS"] = t1_cars * (float(d["M"]) + (t1_commute_days / 5.0) * 291.0 * float(d["N"]))
+            reg_fee = float(d["CB"]) if has_v38_cols else 0.0
+            d["AS"] = t1_cars * (float(d["M"]) + reg_fee + (t1_commute_days / 5.0) * 291.0 * float(d["N"]))
         else:
             d["AS"] = 0.0
 
+        maint_reserve = float(d["I"]) * float(d["CA"]) * 0.01 if has_v38_cols else 0.0
+        if has_v38_cols:
+            d["CC"] = maint_reserve
+
         d["AT"] = d["AR"] * 12.0 + (0.05 * us_inc_hh / (us_rpp_u / 100.0)) * (float(d["AD"]) / 100.0)
         non_h_ratio = (0.5 * float(d["AE"]) + 0.5 * float(d["AF"])) / us_non_h_denom
-        d["AU"] = (d["AO"] - d["AT"] - d["AS"] - d["BV"]) / non_h_ratio
+        d["AU"] = (d["AO"] - d["AT"] - d["AS"] - d["BV"] - maint_reserve) / non_h_ratio
         d["AV"] = (d["AR"] * 12.0) / 0.28
         d["AW"] = max(0.0, d["AL"] - d["AM"]) if (t1_fed_fica_on and t1_itemize_on) else 0.0
         if r == 4:

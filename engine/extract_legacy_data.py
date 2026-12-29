@@ -23,6 +23,7 @@ from typing import Any
 import openpyxl
 from openpyxl.utils import column_index_from_string, get_column_letter
 
+from engine.annual_reg_fees import get_annual_reg_fee
 from engine.workbook_eval import evaluate_decision_matrix, evaluate_model_engine
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -117,22 +118,34 @@ def extract_metros_40(
         row_vals = evaluated_rows[row_idx]
         for col_meta in columns:
             record[col_meta["key"]] = _clean_cell_value(row_vals[col_meta["col"]])
+        record["annualRegFee"] = get_annual_reg_fee(str(record["State"]))
         return record
 
     benchmark = build_row(4)
     metros = [build_row(r) for r in range(5, 45)]
 
+    columns_with_extensions = [
+        *columns,
+        {
+            "col": "CB",
+            "key": "annualRegFee",
+            "header": "Annual_Reg_Fee_2026",
+        },
+    ]
+
     return {
         "metadata": {
             "source_file": "legacy/2025_2026_Metro_Income_Adjusted_COL.xlsx",
             "sheet_name": sheet_name,
-            "version": "v3.7",
+            "version": "v3.8",
             "column_range": "A:CA",
             "column_count": len(columns),
+            "extended_columns": ["CB:annualRegFee"],
             "benchmark_row": 4,
             "metro_row_range": [5, 44],
             "metro_count": len(metros),
             "columns": columns,
+            "extended_column_defs": columns_with_extensions[len(columns):],
         },
         "benchmark": benchmark,
         "metros": metros,

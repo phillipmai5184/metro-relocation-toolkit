@@ -1,6 +1,7 @@
 export type CareerMode = 'dual' | 'swe' | 'hh';
 export type FilingStatus = 'mfj' | 'single';
 export type KidsCount = 0 | 1 | 2 | 3;
+export type CashDisplayMode = 'true_free' | 'post_fixed';
 
 export type PillarKey =
   | 'money'
@@ -60,6 +61,7 @@ export interface ModelEngineRecord {
   PropTax_StateAvg: number;
   PropTax_NewBuyer: number;
   Structure_Share: number;
+  annualRegFee: number;
 }
 
 export interface Metros40Dataset {
@@ -131,11 +133,29 @@ export interface DecisionMetroModel {
   propTaxNB: number;
   propTaxSA: number;
   nonHRPP: number;
+  structureShare: number;
+  annualRegFee: number;
+  maintReserveAnnual: number;
+  autoIns: number;
+  gasPrice: number;
   daycare1: number;
   daycare2: number;
   daycare3: number;
   leftNB: Record<`${CareerMode}_${FilingStatus}`, number>;
   leftSA: Record<`${CareerMode}_${FilingStatus}`, number>;
+  grossByMode: Record<CareerMode, number>;
+  fedFicaByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  stateLocByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  takeHomeByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  utilitiesAnnual: number;
+  autoGasAnnualByMode: Record<CareerMode, number>;
+  autoGasRegAnnualByMode: Record<CareerMode, number>;
+  fedFicaNBByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  stateLocNBByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  takeHomeNBByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  fedFicaSAByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  stateLocSAByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
+  takeHomeSAByKey: Record<`${CareerMode}_${FilingStatus}`, number>;
   home: number;
   weather: number;
   safety: number;
@@ -161,16 +181,39 @@ export interface DaycareInfo {
   label: string;
 }
 
+export interface CashFlowWaterfall {
+  grossIncome: number;
+  fedFicaTax: number;
+  stateLocTax: number;
+  takeHome: number;
+  pitiAnnual: number;
+  maintAnnual: number;
+  housingAnnual: number;
+  utilitiesAnnual: number;
+  autoGasRegAnnual: number;
+  daycareAnnual: number;
+  nominalPostFixed: number;
+  rppAdj: number;
+  postFixedRealCash: number;
+  mitEssentials: number;
+  trueFreeCash: number;
+  finalCash: number;
+}
+
 export interface ScoredMetro extends DecisionMetroModel {
   dc: DaycareInfo;
   piti: number;
   propTax: number;
   leftVal: number;
+  postFixedRealCash: number;
+  trueFreeCash: number;
+  displayCash: number;
   moneyScore: number;
   eduNorm: number;
   safetyUsed: number;
   warningTier: WarningTier;
   mitFloor: number;
+  waterfall: CashFlowWaterfall;
   parts: WeightMap;
   total: number;
 }

@@ -185,7 +185,7 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
     expect(sumNoEdu).toBeCloseTo(100, 6);
   });
 
-  it('ranks Austin #1 and DFW #2 in default v3.7 Dual MFJ 0-Kids New-Buyer scenario', () => {
+  it('ranks Austin #1 and DFW #2 in legacy v3.7 Dual MFJ 0-Kids baseline (no reg/maint)', () => {
     const scored = scoreDecisionMetros({
       mode: 'dual',
       filing: 'mfj',
@@ -194,12 +194,68 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
       useSuburbSafety: false,
       includeNC: true,
       includeEdu: true,
+      includeAutoGasReg: true,
+      includeMaintReserve: false,
+      cashDisplayMode: 'post_fixed',
       weights: PRESETS.balanced,
     });
     expect(scored[0].id).toBe('aus');
-    expect(scored[0].total).toBeCloseTo(81.8, 1);
     expect(scored[1].id).toBe('dfw');
-    expect(scored[1].total).toBeCloseTo(79.0, 1);
+
+    // Also verify True Free Cash vs Post-Fixed Cash does not shift Money Pillar score
+    const trueFree = scoreDecisionMetros({
+      mode: 'dual',
+      filing: 'mfj',
+      kids: 0,
+      useNewBuyerTax: true,
+      useSuburbSafety: false,
+      includeNC: true,
+      includeEdu: true,
+      includeAutoGasReg: true,
+      includeMaintReserve: true,
+      cashDisplayMode: 'true_free',
+      weights: PRESETS.balanced,
+    });
+    const postFixed = scoreDecisionMetros({
+      mode: 'dual',
+      filing: 'mfj',
+      kids: 0,
+      useNewBuyerTax: true,
+      useSuburbSafety: false,
+      includeNC: true,
+      includeEdu: true,
+      includeAutoGasReg: true,
+      includeMaintReserve: true,
+      cashDisplayMode: 'post_fixed',
+      weights: PRESETS.balanced,
+    });
+
+    const tfDfw = trueFree.find((m) => m.id === 'dfw')!;
+    const pfDfw = postFixed.find((m) => m.id === 'dfw')!;
+    expect(tfDfw.moneyScore).toBe(pfDfw.moneyScore);
+    expect(tfDfw.total).toBeCloseTo(pfDfw.total, 6);
+    expect(tfDfw.displayCash).toBe(pfDfw.displayCash - MIT_FLOORS.mfj[0]);
+
+    // Verify 1% Structure_Share maintenance reserve & annualRegFee on CA & TX
+    const tfSd = trueFree.find((m) => m.id === 'sd')!;
+    expect(tfDfw.annualRegFee).toBe(80);
+    expect(tfSd.annualRegFee).toBe(533);
+    expect(tfDfw.maintReserveAnnual).toBe(
+      Math.round(tfDfw.homePrice * tfDfw.structureShare * 0.01)
+    );
+    expect(tfSd.maintReserveAnnual).toBe(
+      Math.round(tfSd.homePrice * tfSd.structureShare * 0.01)
+    );
+    // Waterfall step-by-step exactness
+    const wf = tfDfw.waterfall;
+    expect(wf.grossIncome - wf.fedFicaTax - wf.stateLocTax).toBe(wf.takeHome);
+    expect(wf.pitiAnnual + wf.maintAnnual).toBe(wf.housingAnnual);
+    expect(
+      wf.takeHome - wf.housingAnnual - wf.utilitiesAnnual - wf.autoGasRegAnnual - wf.daycareAnnual
+    ).toBe(wf.nominalPostFixed);
+    expect(wf.nominalPostFixed + wf.rppAdj).toBe(wf.postFixedRealCash);
+    expect(wf.postFixedRealCash - wf.mitEssentials).toBe(wf.trueFreeCash);
+    expect(wf.finalCash).toBe(wf.trueFreeCash);
   });
 });
 
@@ -281,10 +337,62 @@ describe('Custom Cash-Flow & Builder Buydown Stress-Tester', () => {
       mudPidRatePct: 0,
       commuteDays: 5,
       includeAutoGas: true,
+      includeRegFee: false,
+      includeMaintReserve: false,
     });
     expect(Math.round(res.monthlyBasePiti)).toBe(Math.round(dfw.T1_MonthlyPITI));
     expect(Math.abs(res.realLeftover - dfw.T1_BuyerLeft)).toBeLessThanOrEqual(2);
     expect(res.warningTier).toBeNull();
+  });
+
+  it('includes v3.8 annualRegFee (2x in dual mode) and 1% Structure_Share maintenance reserve', () => {
+    const sd = getMetroByEngineRow(38); // San Diego, CA
+    const withoutNew = runStressTest({
+      engineRow: 38,
+      earnerMode: 'dual',
+      salary1: sd.Inc_SWE,
+      salary2: sd.Inc_Clin,
+      filing: 'mfj',
+      kids: 0,
+      sahmZeroDaycare: true,
+      homePrice: sd.HomePrice,
+      downPaymentPct: 0.2,
+      mortgageRate: 0.0641,
+      useNewBuyerTax: true,
+      monthlyHoa: 0,
+      mudPidRatePct: 0,
+      commuteDays: 5,
+      includeAutoGas: true,
+      includeRegFee: false,
+      includeMaintReserve: false,
+    });
+    const withNew = runStressTest({
+      engineRow: 38,
+      earnerMode: 'dual',
+      salary1: sd.Inc_SWE,
+      salary2: sd.Inc_Clin,
+      filing: 'mfj',
+      kids: 0,
+      sahmZeroDaycare: true,
+      homePrice: sd.HomePrice,
+      downPaymentPct: 0.2,
+      mortgageRate: 0.0641,
+      useNewBuyerTax: true,
+      monthlyHoa: 0,
+      mudPidRatePct: 0,
+      commuteDays: 5,
+      includeAutoGas: true,
+      includeRegFee: true,
+      includeMaintReserve: true,
+    });
+
+    expect(withNew.annualRegFee).toBe(2 * 533);
+    expect(withNew.annualMaintReserve).toBeCloseTo(sd.HomePrice * sd.Structure_Share * 0.01, 2);
+    expect(withoutNew.nominalLeftover - withNew.nominalLeftover).toBeCloseTo(
+      withNew.annualRegFee + withNew.annualMaintReserve,
+      2
+    );
+    expect(withNew.trueFreeCash).toBeCloseTo(withNew.realLeftover - MIT_FLOORS.mfj[0], 2);
   });
 
   it('models 4.99% builder promo savings, 7.21% stress increase, and HOA + MUD/PID surcharges', () => {

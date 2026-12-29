@@ -2,6 +2,7 @@ import metros40Raw from '@data/metros_40.json';
 import decisionMatrix12Raw from '@data/decision_matrix_12.json';
 import type {
   CareerMode,
+  CashDisplayMode,
   DaycareInfo,
   DecisionMatrix12Dataset,
   DecisionMetroModel,
@@ -125,7 +126,23 @@ export interface EngineScenarioOptions {
   includeLocalTax?: boolean;
   itemize?: boolean;
   includeAutoGas?: boolean;
+  includeRegFee?: boolean;
+  includeMaintReserve?: boolean;
   commuteDays?: number;
+}
+
+export interface BuyerScenarioResult {
+  grossIncome: number;
+  fedFicaTax: number;
+  stateLocTax: number;
+  takeHome: number;
+  monthlyPiti: number;
+  maintReserveAnnual: number;
+  utilitiesAnnual: number;
+  commuteCost: number;
+  regFeeAnnual: number;
+  realLeftover: number;
+  nonHRPP: number;
 }
 
 /**
@@ -136,13 +153,15 @@ export function computeBuyerScenario(
   metro: ModelEngineRecord,
   benchmark: ModelEngineRecord,
   opts: EngineScenarioOptions
-): { monthlyPiti: number; realLeftover: number; nonHRPP: number } {
+): BuyerScenarioResult {
   const downPct = opts.downPaymentPct ?? 0.2;
   const mortRate = opts.mortgageRate ?? 0.0641;
   const includeFedFica = opts.includeFedFica ?? true;
   const includeLocalTax = opts.includeLocalTax ?? true;
   const itemize = opts.itemize ?? true;
   const includeAutoGas = opts.includeAutoGas ?? true;
+  const includeRegFee = opts.includeRegFee ?? true;
+  const includeMaintReserve = opts.includeMaintReserve ?? true;
   const commuteDays = opts.commuteDays ?? 5;
 
   const propTaxRate = opts.useNewBuyerTax ? metro.PropTax_NewBuyer : metro.PropTax_StateAvg;
@@ -178,7 +197,9 @@ export function computeBuyerScenario(
   const taxableInc = Math.max(0, inc - fedDed);
   const fedActTax = calcFedTax2026(taxableInc, opts.filing);
   const fedFicaRate = includeFedFica ? fedActTax / inc + ficaRate : 0;
-  const takeHome = inc * (1 - fedFicaRate - stateLocRate);
+  const fedFicaTax = inc * fedFicaRate;
+  const stateLocTax = inc * stateLocRate;
+  const takeHome = inc - fedFicaTax - stateLocTax;
 
   const annHomeIns = metro.HomePrice * metro.Structure_Share * metro.HomeInsRate;
   const monthlyPiti =
@@ -186,20 +207,34 @@ export function computeBuyerScenario(
     (metro.HomePrice * propTaxRate) / 12 +
     annHomeIns / 12;
 
-  const cars = opts.mode === 'dual' ? 2 : 1;
-  const commuteCost = includeAutoGas
-    ? cars * (metro.AutoIns + (commuteDays / 5) * 291 * metro.GasPrice)
+  const maintReserveAnnual = includeMaintReserve
+    ? metro.HomePrice * metro.Structure_Share * 0.01
     : 0;
 
-  const annPitiUtil =
-    monthlyPiti * 12 + ((0.05 * benchmark.Inc_HH) / (benchmark.RPP_U / 100)) * (metro.RPP_U / 100);
+  const cars = opts.mode === 'dual' ? 2 : 1;
+  const regFeeAnnual = includeAutoGas && includeRegFee ? cars * metro.annualRegFee : 0;
+  const commuteCost = includeAutoGas
+    ? cars * (metro.AutoIns + (commuteDays / 5) * 291 * metro.GasPrice) + regFeeAnnual
+    : 0;
+
+  const utilitiesAnnual =
+    ((0.05 * benchmark.Inc_HH) / (benchmark.RPP_U / 100)) * (metro.RPP_U / 100);
+  const annPitiUtil = monthlyPiti * 12 + utilitiesAnnual;
 
   const nonHRatio =
     (0.5 * metro.RPP_G + 0.5 * metro.RPP_O) / (0.5 * benchmark.RPP_G + 0.5 * benchmark.RPP_O);
-  const realLeftover = (takeHome - annPitiUtil - commuteCost) / nonHRatio;
+  const realLeftover = (takeHome - annPitiUtil - commuteCost - maintReserveAnnual) / nonHRatio;
 
   return {
+    grossIncome: inc,
+    fedFicaTax,
+    stateLocTax,
+    takeHome,
     monthlyPiti,
+    maintReserveAnnual,
+    utilitiesAnnual,
+    commuteCost,
+    regFeeAnnual,
     realLeftover,
     nonHRPP: nonHRatio * 100,
   };
@@ -389,30 +424,61 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
 
     const leftNB = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
     const leftSA = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const fedFicaNBByKey = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const stateLocNBByKey = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const takeHomeNBByKey = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const fedFicaSAByKey = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const stateLocSAByKey = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const takeHomeSAByKey = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
+    const grossByMode = {} as Record<CareerMode, number>;
+    const autoGasAnnualByMode = {} as Record<CareerMode, number>;
+    const autoGasRegAnnualByMode = {} as Record<CareerMode, number>;
 
     let pitiNB = 0;
     let pitiSA = 0;
     let nonHRPP = eng.T2_NonHRPP;
+    let utilitiesAnnual = 0;
+    const maintReserveAnnual = Math.round(eng.HomePrice * eng.Structure_Share * 0.01);
 
     for (const mode of modes) {
+      const cars = mode === 'dual' ? 2 : 1;
+      autoGasAnnualByMode[mode] = Math.round(cars * (eng.AutoIns + 291 * eng.GasPrice));
+      autoGasRegAnnualByMode[mode] = Math.round(
+        cars * (eng.AutoIns + eng.annualRegFee + 291 * eng.GasPrice)
+      );
+      grossByMode[mode] =
+        mode === 'hh' ? eng.Inc_HH : mode === 'swe' ? eng.Inc_SWE : eng.Inc_Dual;
+
       for (const filing of filings) {
         const key: `${CareerMode}_${FilingStatus}` = `${mode}_${filing}`;
+        // Legacy baseline (no reg fee, no maint reserve) for exact v3.7 parity checks
         const nb = computeBuyerScenario(eng, benchmark, {
           mode,
           filing,
           useNewBuyerTax: true,
+          includeRegFee: false,
+          includeMaintReserve: false,
         });
         const sa = computeBuyerScenario(eng, benchmark, {
           mode,
           filing,
           useNewBuyerTax: false,
+          includeRegFee: false,
+          includeMaintReserve: false,
         });
         leftNB[key] = Math.round(nb.realLeftover);
         leftSA[key] = Math.round(sa.realLeftover);
+        fedFicaNBByKey[key] = Math.round(nb.fedFicaTax);
+        stateLocNBByKey[key] = Math.round(nb.stateLocTax);
+        takeHomeNBByKey[key] = Math.round(nb.takeHome);
+        fedFicaSAByKey[key] = Math.round(sa.fedFicaTax);
+        stateLocSAByKey[key] = Math.round(sa.stateLocTax);
+        takeHomeSAByKey[key] = Math.round(sa.takeHome);
         if (mode === 'dual' && filing === 'mfj') {
           pitiNB = Math.round(nb.monthlyPiti);
           pitiSA = Math.round(sa.monthlyPiti);
           nonHRPP = Math.round(nb.nonHRPP * 100) / 100;
+          utilitiesAnnual = Math.round(nb.utilitiesAnnual);
         }
       }
     }
@@ -434,11 +500,29 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       propTaxNB: Math.round(eng.PropTax_NewBuyer * 10000) / 100,
       propTaxSA: Math.round(eng.PropTax_StateAvg * 10000) / 100,
       nonHRPP,
+      structureShare: eng.Structure_Share,
+      annualRegFee: eng.annualRegFee,
+      maintReserveAnnual,
+      autoIns: eng.AutoIns,
+      gasPrice: eng.GasPrice,
       daycare1: eng.Daycare_1Kid,
       daycare2: eng.Daycare_2Kids,
       daycare3: eng.Daycare_3Kids,
       leftNB,
       leftSA,
+      grossByMode,
+      fedFicaByKey: fedFicaNBByKey,
+      stateLocByKey: stateLocNBByKey,
+      takeHomeByKey: takeHomeNBByKey,
+      fedFicaNBByKey,
+      stateLocNBByKey,
+      takeHomeNBByKey,
+      fedFicaSAByKey,
+      stateLocSAByKey,
+      takeHomeSAByKey,
+      utilitiesAnnual,
+      autoGasAnnualByMode,
+      autoGasRegAnnualByMode,
       home: calcHomeValueScore(dm.median_price_per_sqft),
       weather: dm.camelot_climate_idx,
       safety: calcCitySafetyScore(dm.fbi_violent_crime_per_100k),
@@ -477,6 +561,9 @@ export interface ScoreMatrixParams {
   useSuburbSafety: boolean;
   includeNC: boolean;
   includeEdu: boolean;
+  includeAutoGasReg?: boolean;
+  includeMaintReserve?: boolean;
+  cashDisplayMode?: CashDisplayMode;
   weights: WeightMap;
 }
 
@@ -485,17 +572,41 @@ export function scoreDecisionMetros(params: ScoreMatrixParams): ScoredMetro[] {
   const norm = normalizeWeights(params.weights, params.includeEdu);
   const leftKey: `${CareerMode}_${FilingStatus}` = `${params.mode}_${params.filing}`;
   const mitFloor = getMitFloor(params.filing, params.kids);
+  const includeAutoGasReg = params.includeAutoGasReg ?? true;
+  const includeMaintReserve = params.includeMaintReserve ?? true;
+  const cashDisplayMode: CashDisplayMode = params.cashDisplayMode ?? 'true_free';
 
   const pool = params.includeNC ? source : source.filter((m) => m.st !== 'NC');
 
   return pool
     .map((m) => {
       const dc = getDaycareInfo(m, params.mode, params.filing, params.kids);
-      const baseLeft = (params.useNewBuyerTax ? m.leftNB : m.leftSA)[leftKey];
       const piti = params.useNewBuyerTax ? m.pitiNB : m.pitiSA;
       const propTax = params.useNewBuyerTax ? m.propTaxNB : m.propTaxSA;
-      const leftVal = baseLeft - dc.real;
-      const moneyScore = calcMoneyScore(leftVal);
+
+      const grossIncome = m.grossByMode[params.mode];
+      const fedFicaTax = (params.useNewBuyerTax ? m.fedFicaNBByKey : m.fedFicaSAByKey)[leftKey];
+      const stateLocTax = (params.useNewBuyerTax ? m.stateLocNBByKey : m.stateLocSAByKey)[leftKey];
+      const takeHome = (params.useNewBuyerTax ? m.takeHomeNBByKey : m.takeHomeSAByKey)[leftKey];
+
+      const pitiAnnual = piti * 12;
+      const maintAnnual = includeMaintReserve ? m.maintReserveAnnual : 0;
+      const housingAnnual = pitiAnnual + maintAnnual;
+      const utilitiesAnnual = m.utilitiesAnnual;
+      const autoGasRegAnnual = includeAutoGasReg ? m.autoGasRegAnnualByMode[params.mode] : 0;
+      const daycareAnnual = dc.nom;
+
+      const nominalPostFixed =
+        takeHome - housingAnnual - utilitiesAnnual - autoGasRegAnnual - daycareAnnual;
+      const rppRatio = m.nonHRPP / 100;
+      const postFixedRealCash = Math.round(nominalPostFixed / rppRatio);
+      const rppAdj = postFixedRealCash - nominalPostFixed;
+      const trueFreeCash = postFixedRealCash - mitFloor;
+      const displayCash = cashDisplayMode === 'true_free' ? trueFreeCash : postFixedRealCash;
+
+      // Keep the 0–100 Money Pillar log/deficit scoring curve anchored on Post-Fixed Cash
+      // so pillar scores stay calibrated and don't double-penalize the MIT floor.
+      const moneyScore = calcMoneyScore(postFixedRealCash);
       const eduNorm = m.rawEdu;
       const safetyUsed = params.useSuburbSafety ? m.safetySuburb : m.safety;
 
@@ -520,17 +631,40 @@ export function scoreDecisionMetros(params: ScoreMatrixParams): ScoredMetro[] {
           parts.edu
       );
 
+      const waterfall = {
+        grossIncome,
+        fedFicaTax,
+        stateLocTax,
+        takeHome,
+        pitiAnnual,
+        maintAnnual,
+        housingAnnual,
+        utilitiesAnnual,
+        autoGasRegAnnual,
+        daycareAnnual,
+        nominalPostFixed,
+        rppAdj,
+        postFixedRealCash,
+        mitEssentials: mitFloor,
+        trueFreeCash,
+        finalCash: displayCash,
+      };
+
       return {
         ...m,
         dc,
         piti,
         propTax,
-        leftVal,
+        leftVal: postFixedRealCash,
+        postFixedRealCash,
+        trueFreeCash,
+        displayCash,
         moneyScore,
         eduNorm,
         safetyUsed,
-        warningTier: getWarningTier(leftVal, params.filing, params.kids),
+        warningTier: getWarningTier(postFixedRealCash, params.filing, params.kids),
         mitFloor,
+        waterfall,
         parts,
         total,
       };

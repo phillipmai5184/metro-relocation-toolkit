@@ -61,6 +61,7 @@ export default function CashFlowStressTest() {
   const [mudPidRatePct, setMudPidRatePct] = useState<number>(0);
   const [commuteDays, setCommuteDays] = useState<number>(5);
   const [includeAutoGas, setIncludeAutoGas] = useState<boolean>(true);
+  const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(true);
 
   const selectedMetro = useMemo(() => getMetroByEngineRow(engineRow), [engineRow]);
 
@@ -90,6 +91,7 @@ export default function CashFlowStressTest() {
         mudPidRatePct,
         commuteDays,
         includeAutoGas,
+        includeMaintReserve,
       }),
     [
       engineRow,
@@ -107,6 +109,7 @@ export default function CashFlowStressTest() {
       mudPidRatePct,
       commuteDays,
       includeAutoGas,
+      includeMaintReserve,
     ]
   );
 
@@ -127,6 +130,7 @@ export default function CashFlowStressTest() {
       mudPidRatePct,
       commuteDays,
       includeAutoGas,
+      includeMaintReserve,
     });
     return BUYDOWN_SCENARIOS.map((sc) => {
       const res = runStressTest({
@@ -145,6 +149,7 @@ export default function CashFlowStressTest() {
         mudPidRatePct,
         commuteDays,
         includeAutoGas,
+        includeMaintReserve,
       });
       return {
         ...sc,
@@ -168,6 +173,7 @@ export default function CashFlowStressTest() {
     mudPidRatePct,
     commuteDays,
     includeAutoGas,
+    includeMaintReserve,
   ]);
 
   const surchargeMonthly = result.monthlyHoa + result.monthlyMudPid;
@@ -226,10 +232,14 @@ export default function CashFlowStressTest() {
 
           <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200/80">
             <div className="text-[11px] font-medium text-blue-800">
-              Real Leftover (RPP {result.nonHRPP.toFixed(1)})
+              True Free Cash (after MIT Floor)
             </div>
             <div className="text-2xl font-extrabold text-blue-950 tabular-nums mt-0.5">
-              {fmtUSD.format(result.realLeftover)}/yr
+              {fmtUSD.format(result.trueFreeCash)}/yr
+            </div>
+            <div className="text-[10.5px] text-blue-800 tabular-nums mt-0.5">
+              Post-Fixed Cash: {fmtUSD.format(result.realLeftover)}/yr (RPP{' '}
+              {result.nonHRPP.toFixed(1)})
             </div>
             <div className="mt-1">
               <StatusBadge tier={result.warningTier} mitFloor={result.mitFloor} />
@@ -613,6 +623,19 @@ export default function CashFlowStressTest() {
             </div>
           </div>
 
+          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={includeMaintReserve}
+              onChange={(e) => setIncludeMaintReserve(e.target.checked)}
+              className="rounded accent-slate-900"
+            />
+            <span>
+              1% Maint Reserve on structure ({Math.round(selectedMetro.Structure_Share * 100)}% ={' '}
+              {fmtUSD.format(result.monthlyMaintReserve)}/mo)
+            </span>
+          </label>
+
           <div className="pt-1 border-t border-slate-100 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
@@ -622,7 +645,10 @@ export default function CashFlowStressTest() {
                   onChange={(e) => setIncludeAutoGas(e.target.checked)}
                   className="rounded accent-slate-900"
                 />
-                <span>Include Auto + Gas ({earnerMode === 'dual' ? '2 cars' : '1 car'})</span>
+                <span>
+                  Auto, Gas &amp; Reg ({earnerMode === 'dual' ? '2 cars' : '1 car'} ·{' '}
+                  {fmtUSD.format(selectedMetro.annualRegFee)} reg/yr)
+                </span>
               </label>
               <span className="font-bold text-slate-900 tabular-nums">
                 {fmtUSD.format(result.annualAutoGas)}/yr
@@ -778,6 +804,16 @@ export default function CashFlowStressTest() {
                   −{fmtUSD.format(result.monthlyBasePiti * 12)}
                 </td>
               </tr>
+              {result.annualMaintReserve > 0 && (
+                <tr>
+                  <td className="py-1.5 text-slate-600">
+                    1% Maint Reserve ({Math.round(selectedMetro.Structure_Share * 100)}% structure)
+                  </td>
+                  <td className="py-1.5 text-right text-slate-800">
+                    −{fmtUSD.format(result.annualMaintReserve)}
+                  </td>
+                </tr>
+              )}
               {surchargeMonthly > 0 && (
                 <tr>
                   <td className="py-1.5 text-amber-800 font-medium">
@@ -795,7 +831,9 @@ export default function CashFlowStressTest() {
                 </td>
               </tr>
               <tr>
-                <td className="py-1.5 text-slate-600">Auto Insurance + Commute Gas</td>
+                <td className="py-1.5 text-slate-600">
+                  Auto, Gas &amp; Reg (reg {fmtUSD.format(result.annualRegFee)}/yr)
+                </td>
                 <td className="py-1.5 text-right text-slate-800">
                   −{fmtUSD.format(result.annualAutoGas)}
                 </td>
@@ -808,12 +846,24 @@ export default function CashFlowStressTest() {
                   </td>
                 </tr>
               )}
-              <tr className="bg-blue-50/70 font-extrabold">
-                <td className="py-2 text-blue-950">
-                  Real Leftover (÷ {(result.nonHRPP / 100).toFixed(3)} RPP)
+              <tr className="bg-slate-50 font-semibold">
+                <td className="py-1.5 text-slate-900">
+                  Post-Fixed Cash (÷ {(result.nonHRPP / 100).toFixed(3)} RPP)
                 </td>
-                <td className="py-2 text-right text-blue-950">
+                <td className="py-1.5 text-right text-slate-900">
                   {fmtUSD.format(result.realLeftover)}/yr
+                </td>
+              </tr>
+              <tr>
+                <td className="py-1.5 text-amber-800">MIT Essentials Floor (Feb 2026)</td>
+                <td className="py-1.5 text-right text-amber-800">
+                  −{fmtUSD.format(result.mitFloor)}
+                </td>
+              </tr>
+              <tr className="bg-blue-50/70 font-extrabold">
+                <td className="py-2 text-blue-950">True Free Cash</td>
+                <td className="py-2 text-right text-blue-950">
+                  {fmtUSD.format(result.trueFreeCash)}/yr
                 </td>
               </tr>
             </tbody>

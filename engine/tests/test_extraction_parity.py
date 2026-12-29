@@ -24,6 +24,7 @@ import openpyxl
 import pytest
 from openpyxl.utils import column_index_from_string
 
+from engine.annual_reg_fees import ANNUAL_REG_FEE_BY_STATE_2026, get_annual_reg_fee
 from engine.extract_legacy_data import parse_js_cities_array
 from engine.workbook_eval import evaluate_decision_matrix, evaluate_model_engine
 
@@ -193,6 +194,23 @@ class TestMetros40Parity:
                 cells_checked += 1
 
         assert cells_checked == 41 * 79
+
+    def test_annual_reg_fees_populated_for_all_metros(
+        self, metros_40_json: dict[str, Any]
+    ) -> None:
+        all_records = [metros_40_json["benchmark"], *metros_40_json["metros"]]
+        for rec in all_records:
+            state = rec["State"]
+            assert "annualRegFee" in rec, f"Missing annualRegFee for {rec['MSA']}"
+            assert rec["annualRegFee"] == get_annual_reg_fee(state), (
+                f"{rec['MSA']} ({state}): expected {ANNUAL_REG_FEE_BY_STATE_2026[state]}, got {rec['annualRegFee']}"
+            )
+            assert rec["annualRegFee"] > 0
+
+        by_state = {m["State"]: m["annualRegFee"] for m in metros_40_json["metros"]}
+        assert by_state["CA"] == 533
+        assert by_state["TX"] == 80
+        assert by_state["NC"] == 320
 
     def test_independent_spreadsheet_ground_truth_samples(
         self, metros_40_json: dict[str, Any]

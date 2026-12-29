@@ -11,6 +11,7 @@ import {
 } from '../lib/calculator';
 import type {
   CareerMode,
+  CashDisplayMode,
   FilingStatus,
   KidsCount,
   PillarKey,
@@ -29,7 +30,7 @@ const PILLAR_COLORS: Record<PillarKey, string> = {
 };
 
 const SLIDER_META: Array<{ key: PillarKey; label: string }> = [
-  { key: 'money', label: 'Leftover Money' },
+  { key: 'money', label: 'Post-Fixed Cash (Money)' },
   { key: 'home', label: 'Home Value ($/SqFt)' },
   { key: 'weather', label: 'Weather & Climate' },
   { key: 'safety', label: 'Safety (FBI Crime)' },
@@ -48,9 +49,15 @@ export default function DecisionMatrix() {
   const [useSuburbSafety, setUseSuburbSafety] = useState<boolean>(false);
   const [includeNC, setIncludeNC] = useState<boolean>(true);
   const [includeEdu, setIncludeEdu] = useState<boolean>(true);
+  const [includeAutoGasReg, setIncludeAutoGasReg] = useState<boolean>(true);
+  const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(true);
+  const [cashDisplayMode, setCashDisplayMode] = useState<CashDisplayMode>('true_free');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [weights, setWeights] = useState<WeightMap>({ ...PRESETS.balanced });
   const [savedEduWeight, setSavedEduWeight] = useState<number>(10);
+
+  const cashModeLabel = cashDisplayMode === 'true_free' ? 'True Free Cash' : 'Post-Fixed Cash';
 
   const activeKeys = useMemo<PillarKey[]>(
     () =>
@@ -75,6 +82,9 @@ export default function DecisionMatrix() {
         useSuburbSafety,
         includeNC,
         includeEdu,
+        includeAutoGasReg,
+        includeMaintReserve,
+        cashDisplayMode,
         weights: normWeights,
       }),
     [
@@ -85,6 +95,9 @@ export default function DecisionMatrix() {
       useSuburbSafety,
       includeNC,
       includeEdu,
+      includeAutoGasReg,
+      includeMaintReserve,
+      cashDisplayMode,
       normWeights,
     ]
   );
@@ -341,6 +354,75 @@ export default function DecisionMatrix() {
         >
           Include Education (Abs 0–100)
         </button>
+
+        <button
+          type="button"
+          onClick={() => setIncludeAutoGasReg((v) => !v)}
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
+            includeAutoGasReg
+              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+          }`}
+        >
+          Auto, Gas &amp; Reg ({activeMode === 'dual' ? '2 cars' : '1 car'})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIncludeMaintReserve((v) => !v)}
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
+            includeMaintReserve
+              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+          }`}
+        >
+          1% Maint Reserve (Structure)
+        </button>
+      </div>
+
+      {/* Cash Display Mode Toggle + MIT Essentials Helper Note */}
+      <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <div
+          className="grid grid-cols-2 w-full md:w-auto md:inline-flex bg-slate-100 p-0.5 rounded-full border border-slate-300/80 gap-0.5 shrink-0"
+          role="group"
+          aria-label="Cash display mode"
+        >
+          {(
+            [
+              ['true_free', 'True Free Cash'],
+              ['post_fixed', 'Post-Fixed Cash'],
+            ] as const
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setCashDisplayMode(mode)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                cashDisplayMode === mode
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="text-[11.5px] text-slate-600 leading-snug text-center md:text-right">
+          {cashDisplayMode === 'true_free' ? (
+            <>
+              <span className="font-semibold text-slate-800">True Free Cash</span> deducts the Feb
+              2026 MIT Essentials Floor <em>after</em> RPP deflation (groceries, healthcare,
+              internet/phone &amp; misc essentials are already included — do not subtract health
+              insurance separately). Money Pillar stays anchored on Post-Fixed Cash.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-slate-800">Post-Fixed Cash</span> shows real cash
+              after Taxes, Housing (PITI + 1% Maint), Utilities, Auto/Gas/Reg &amp; Daycare, before
+              MIT essentials (flagged by the 3-tier warning badges).
+            </>
+          )}
+        </p>
       </div>
 
       {/* 4 KPI Summary Cards */}
@@ -367,8 +449,8 @@ export default function DecisionMatrix() {
           <div className="text-xs text-slate-500 tabular-nums mt-0.5">
             {dfw
               ? includeEdu
-                ? `${fmtUSD.format(dfw.leftVal)} · Ed ${dfw.eduNorm.toFixed(0)}`
-                : `${fmtUSD.format(dfw.leftVal)} · ${(dfw.jobs / 1000).toFixed(1)}k SWE`
+                ? `${fmtUSD.format(dfw.displayCash)} · Ed ${dfw.eduNorm.toFixed(0)}`
+                : `${fmtUSD.format(dfw.displayCash)} · ${(dfw.jobs / 1000).toFixed(1)}k SWE`
               : '—'}
           </div>
         </div>
@@ -384,7 +466,7 @@ export default function DecisionMatrix() {
             {topNc
               ? includeEdu
                 ? `${topNc.total.toFixed(1)} · Ed ${topNc.eduNorm.toFixed(0)}`
-                : `${topNc.total.toFixed(1)} · ${fmtUSD.format(topNc.leftVal)}`
+                : `${topNc.total.toFixed(1)} · ${fmtUSD.format(topNc.displayCash)}`
               : 'Toggle NC chip on'}
           </div>
         </div>
@@ -412,7 +494,11 @@ export default function DecisionMatrix() {
                   className="inline-block w-2.5 h-2.5 rounded-full"
                   style={{ backgroundColor: PILLAR_COLORS[k] }}
                 />
-                {k === 'edu' ? 'Education (0–100)' : PILLAR_LABELS[k]}
+                {k === 'edu'
+                  ? 'Education (0–100)'
+                  : k === 'money'
+                    ? 'Post-Fixed Cash'
+                    : PILLAR_LABELS[k]}
               </span>
             ))}
           </div>
@@ -429,90 +515,271 @@ export default function DecisionMatrix() {
           {visible.map((m, idx) => {
             const selPos = validSelectedIds.indexOf(m.id);
             const isSel = selPos !== -1;
+            const isExpanded = expandedId === m.id;
+            const wf = m.waterfall;
+            const fmtMo = (v: number) => fmtUSD.format(v / 12);
+            const fmtNeg = (v: number) => (v === 0 ? '$0' : `−${fmtUSD.format(Math.abs(v))}`);
+            const fmtNegMo = (v: number) =>
+              v === 0 ? '$0' : `−${fmtUSD.format(Math.abs(v) / 12)}`;
+
             return (
               <div
                 key={m.id}
-                onClick={() => handleSelectMetro(m.id)}
-                className={`flex flex-col gap-1.5 sm:grid sm:grid-cols-[28px_185px_1fr_50px] sm:gap-2.5 sm:items-center px-2.5 py-2 sm:px-2 sm:py-1.5 sm:-mx-2 rounded-xl sm:rounded-lg cursor-pointer border transition ${
+                className={`rounded-xl sm:rounded-lg border transition ${
                   isSel
                     ? 'bg-blue-50/80 border-blue-400/70'
                     : 'border-slate-100 sm:border-transparent hover:bg-slate-100/70'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 sm:contents">
-                  <div className="flex items-center gap-2 sm:contents">
-                    <div
-                      className={`text-xs text-center tabular-nums min-w-[24px] ${
-                        idx === 0 ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
-                      }`}
-                    >
-                      #{idx + 1}
-                    </div>
-
-                    <div>
-                      <div className="text-[13px] font-semibold text-slate-900 leading-tight flex flex-wrap items-center gap-1">
-                        <span>
-                          {m.name}, {m.st}
-                        </span>
-                        {m.warningTier === 'priced_out' && (
-                          <span
-                            title="Structural real deficit exceeds -$10,000/yr"
-                            className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300"
-                          >
-                            Priced Out
-                          </span>
-                        )}
-                        {m.warningTier === 'small_deficit' && (
-                          <span
-                            title="Small annual real deficit ($0 to -$10,000/yr)"
-                            className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
-                          >
-                            Small Deficit
-                          </span>
-                        )}
-                        {m.warningTier === 'tight_budget' && (
-                          <span
-                            title={`Below MIT 2026 non-housing essentials floor ($${m.mitFloor.toLocaleString()}/yr for ${activeFiling.toUpperCase()}, ${activeKids} kid${activeKids === 1 ? '' : 's'})`}
-                            className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
-                          >
-                            Tight Budget
-                          </span>
-                        )}
-                        {isSel && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">
-                            {selPos === 0 ? 'A' : 'B'}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-slate-500 tabular-nums mt-0.5">
-                        {includeEdu
-                          ? `${fmtUSD.format(m.leftVal)} · Ed ${m.eduNorm.toFixed(0)}`
-                          : `${fmtUSD.format(m.leftVal)} · ${(m.jobs / 1000).toFixed(1)}k SWE`}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-sm font-bold text-right tabular-nums text-slate-900 sm:order-last">
-                    {m.total.toFixed(1)}
-                  </div>
-                </div>
-
-                <div className="w-full h-[20px] sm:h-[22px] bg-slate-200/80 rounded-lg overflow-hidden flex">
-                  {activeKeys.map((k) => {
-                    const width = Math.max(0, m.parts[k]);
-                    return (
+                <div
+                  onClick={() => handleSelectMetro(m.id)}
+                  className="flex flex-col gap-1.5 sm:grid sm:grid-cols-[28px_215px_1fr_50px] sm:gap-2.5 sm:items-center px-2.5 py-2 sm:px-2 sm:py-1.5 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2 sm:contents">
+                    <div className="flex items-center gap-2 sm:contents">
                       <div
-                        key={k}
-                        className="h-full transition-all duration-150"
-                        style={{
-                          width: `${width.toFixed(2)}%`,
-                          backgroundColor: PILLAR_COLORS[k],
-                        }}
-                        title={`${PILLAR_LABELS[k]}: +${m.parts[k].toFixed(1)} pts`}
-                      />
-                    );
-                  })}
+                        className={`text-xs text-center tabular-nums min-w-[24px] ${
+                          idx === 0 ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+                        }`}
+                      >
+                        #{idx + 1}
+                      </div>
+
+                      <div>
+                        <div className="text-[13px] font-semibold text-slate-900 leading-tight flex flex-wrap items-center gap-1">
+                          <span>
+                            {m.name}, {m.st}
+                          </span>
+                          {m.warningTier === 'priced_out' && (
+                            <span
+                              title="Structural real deficit exceeds -$10,000/yr"
+                              className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300"
+                            >
+                              Priced Out
+                            </span>
+                          )}
+                          {m.warningTier === 'small_deficit' && (
+                            <span
+                              title="Small annual real deficit ($0 to -$10,000/yr)"
+                              className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
+                            >
+                              Small Deficit
+                            </span>
+                          )}
+                          {m.warningTier === 'tight_budget' && (
+                            <span
+                              title={`Below MIT 2026 non-housing essentials floor ($${m.mitFloor.toLocaleString()}/yr for ${activeFiling.toUpperCase()}, ${activeKids} kid${activeKids === 1 ? '' : 's'})`}
+                              className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
+                            >
+                              Tight Budget
+                            </span>
+                          )}
+                          {isSel && (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">
+                              {selPos === 0 ? 'A' : 'B'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-500 tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span>
+                            <span className="font-semibold text-slate-700">
+                              {fmtUSD.format(m.displayCash)}
+                            </span>
+                            {includeEdu
+                              ? ` · Ed ${m.eduNorm.toFixed(0)}`
+                              : ` · ${(m.jobs / 1000).toFixed(1)}k SWE`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedId((prev) => (prev === m.id ? null : m.id));
+                            }}
+                            className="text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                            aria-expanded={isExpanded}
+                          >
+                            {isExpanded ? 'Hide Cash-Flow ▲' : 'Cash-Flow Breakdown ▼'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-sm font-bold text-right tabular-nums text-slate-900 sm:order-last">
+                      {m.total.toFixed(1)}
+                    </div>
+                  </div>
+
+                  <div className="w-full h-[20px] sm:h-[22px] bg-slate-200/80 rounded-lg overflow-hidden flex">
+                    {activeKeys.map((k) => {
+                      const width = Math.max(0, m.parts[k]);
+                      return (
+                        <div
+                          key={k}
+                          className="h-full transition-all duration-150"
+                          style={{
+                            width: `${width.toFixed(2)}%`,
+                            backgroundColor: PILLAR_COLORS[k],
+                          }}
+                          title={`${k === 'money' ? 'Post-Fixed Cash' : PILLAR_LABELS[k]}: +${m.parts[k].toFixed(1)} pts`}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* Expandable 1-Click Cash-Flow Breakdown Waterfall */}
+                {isExpanded && (
+                  <div
+                    className="px-3 pb-3 pt-2 border-t border-slate-200/80 bg-slate-50/80 rounded-b-xl sm:rounded-b-lg"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        {m.name} — Cash-Flow Breakdown ({cashModeLabel})
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        Non-Housing RPP: {m.nonHRPP.toFixed(2)} · Structure Share:{' '}
+                        {Math.round(m.structureShare * 100)}%
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs tabular-nums">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-[10.5px] uppercase text-slate-500">
+                            <th className="py-1 text-left font-semibold">Line Item</th>
+                            <th className="py-1 text-right font-semibold">Annual</th>
+                            <th className="py-1 text-right font-semibold">Monthly</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200/60">
+                          <tr>
+                            <td className="py-1 font-semibold text-slate-900">Gross Income</td>
+                            <td className="py-1 text-right font-semibold text-slate-900">
+                              {fmtUSD.format(wf.grossIncome)}
+                            </td>
+                            <td className="py-1 text-right text-slate-700">
+                              {fmtMo(wf.grossIncome)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1 text-slate-600 pl-2">Taxes — Fed + FICA</td>
+                            <td className="py-1 text-right text-rose-700">
+                              {fmtNeg(wf.fedFicaTax)}
+                            </td>
+                            <td className="py-1 text-right text-rose-700">
+                              {fmtNegMo(wf.fedFicaTax)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1 text-slate-600 pl-2">Taxes — State + Local</td>
+                            <td className="py-1 text-right text-rose-700">
+                              {fmtNeg(wf.stateLocTax)}
+                            </td>
+                            <td className="py-1 text-right text-rose-700">
+                              {fmtNegMo(wf.stateLocTax)}
+                            </td>
+                          </tr>
+                          <tr className="bg-white/70 font-semibold">
+                            <td className="py-1 text-slate-900">Take-Home Pay</td>
+                            <td className="py-1 text-right text-slate-900">
+                              {fmtUSD.format(wf.takeHome)}
+                            </td>
+                            <td className="py-1 text-right text-slate-800">
+                              {fmtMo(wf.takeHome)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1 text-slate-600 pl-2">
+                              Housing — PITI ({fmtUSD.format(m.piti)}/mo)
+                            </td>
+                            <td className="py-1 text-right text-slate-800">
+                              {fmtNeg(wf.pitiAnnual)}
+                            </td>
+                            <td className="py-1 text-right text-slate-700">
+                              {fmtNegMo(wf.pitiAnnual)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1 text-slate-600 pl-2">
+                              Housing — 1% Maint Reserve (Structure)
+                            </td>
+                            <td className="py-1 text-right text-slate-800">
+                              {fmtNeg(wf.maintAnnual)}
+                            </td>
+                            <td className="py-1 text-right text-slate-700">
+                              {fmtNegMo(wf.maintAnnual)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1 text-slate-600 pl-2">Utilities (BEA RPP_U)</td>
+                            <td className="py-1 text-right text-slate-800">
+                              {fmtNeg(wf.utilitiesAnnual)}
+                            </td>
+                            <td className="py-1 text-right text-slate-700">
+                              {fmtNegMo(wf.utilitiesAnnual)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1 text-slate-600 pl-2">
+                              Auto, Gas &amp; Reg ({activeMode === 'dual' ? '2 cars' : '1 car'} ·
+                              reg {fmtUSD.format(m.annualRegFee)}/car)
+                            </td>
+                            <td className="py-1 text-right text-slate-800">
+                              {fmtNeg(wf.autoGasRegAnnual)}
+                            </td>
+                            <td className="py-1 text-right text-slate-700">
+                              {fmtNegMo(wf.autoGasRegAnnual)}
+                            </td>
+                          </tr>
+                          {wf.daycareAnnual > 0 && (
+                            <tr>
+                              <td className="py-1 text-slate-600 pl-2">Daycare ({m.dc.label})</td>
+                              <td className="py-1 text-right text-slate-800">
+                                {fmtNeg(wf.daycareAnnual)}
+                              </td>
+                              <td className="py-1 text-right text-slate-700">
+                                {fmtNegMo(wf.daycareAnnual)}
+                              </td>
+                            </tr>
+                          )}
+                          <tr className="bg-white/70">
+                            <td className="py-1 text-slate-700 font-medium">
+                              Non-Housing RPP Adj (÷ {(m.nonHRPP / 100).toFixed(3)})
+                            </td>
+                            <td className="py-1 text-right text-slate-700 font-medium">
+                              {fmtSignedUSD(wf.rppAdj)}
+                            </td>
+                            <td className="py-1 text-right text-slate-600">
+                              {fmtSignedUSD(wf.rppAdj / 12)}
+                            </td>
+                          </tr>
+                          {cashDisplayMode === 'true_free' && (
+                            <tr>
+                              <td className="py-1 text-amber-800 pl-2">
+                                MIT Essentials Floor (Feb 2026)
+                              </td>
+                              <td className="py-1 text-right text-amber-800">
+                                {fmtNeg(wf.mitEssentials)}
+                              </td>
+                              <td className="py-1 text-right text-amber-800">
+                                {fmtNegMo(wf.mitEssentials)}
+                              </td>
+                            </tr>
+                          )}
+                          <tr className="bg-blue-50 font-extrabold text-blue-950">
+                            <td className="py-1.5 px-1 rounded-l">
+                              Final Cash ({cashModeLabel})
+                            </td>
+                            <td className="py-1.5 text-right">{fmtUSD.format(wf.finalCash)}</td>
+                            <td className="py-1.5 pr-1 text-right rounded-r">
+                              {fmtMo(wf.finalCash)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -559,11 +826,11 @@ export default function DecisionMatrix() {
                       deltaClass(cmpA.total - cmpB.total, true),
                     ],
                     [
-                      'Net Real Leftover / yr',
-                      fmtUSD.format(cmpA.leftVal),
-                      fmtUSD.format(cmpB.leftVal),
-                      fmtSignedUSD(cmpA.leftVal - cmpB.leftVal),
-                      deltaClass(cmpA.leftVal - cmpB.leftVal, true),
+                      `${cashModeLabel} / yr`,
+                      fmtUSD.format(cmpA.displayCash),
+                      fmtUSD.format(cmpB.displayCash),
+                      fmtSignedUSD(cmpA.displayCash - cmpB.displayCash),
+                      deltaClass(cmpA.displayCash - cmpB.displayCash, true),
                     ],
                     [
                       'Median Home · Monthly PITI',

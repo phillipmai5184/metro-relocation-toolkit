@@ -25,6 +25,8 @@ export interface StressTestInput {
   mudPidRatePct: number;  // e.g. 0.80 means +0.80% of homePrice/yr
   commuteDays: number;    // 0..5
   includeAutoGas: boolean;
+  includeRegFee?: boolean;
+  includeMaintReserve?: boolean;
 }
 
 export interface StressTestResult {
@@ -43,15 +45,19 @@ export interface StressTestResult {
   monthlyBasePropTax: number;
   monthlyHomeIns: number;
   monthlyBasePiti: number;
+  monthlyMaintReserve: number;
+  annualMaintReserve: number;
   monthlyHoa: number;
   monthlyMudPid: number;
   monthlyTotalHousing: number;
   annualHousing: number;
   annualUtilities: number;
+  annualRegFee: number;
   annualAutoGas: number;
   annualDaycare: number;
   nominalLeftover: number;
   realLeftover: number;
+  trueFreeCash: number;
   nonHRPP: number;
   housingToGrossPct: number;
   mitFloor: number;
@@ -159,17 +165,24 @@ export function runStressTest(input: StressTestInput): StressTestResult {
   const monthlyBasePropTax = annualBasePropTax / 12;
   const monthlyHomeIns = (input.homePrice * metro.Structure_Share * metro.HomeInsRate) / 12;
   const monthlyBasePiti = monthlyPI + monthlyBasePropTax + monthlyHomeIns;
+  const includeMaintReserve = input.includeMaintReserve ?? true;
+  const annualMaintReserve = includeMaintReserve
+    ? input.homePrice * metro.Structure_Share * 0.01
+    : 0;
+  const monthlyMaintReserve = annualMaintReserve / 12;
   const monthlyHoa = Math.max(0, input.monthlyHoa);
   const monthlyMudPid = annualMudPid / 12;
-  const monthlyTotalHousing = monthlyBasePiti + monthlyHoa + monthlyMudPid;
+  const monthlyTotalHousing = monthlyBasePiti + monthlyMaintReserve + monthlyHoa + monthlyMudPid;
   const annualHousing = monthlyTotalHousing * 12;
 
   const annualUtilities =
     ((0.05 * benchmark.Inc_HH) / (benchmark.RPP_U / 100)) * (metro.RPP_U / 100);
 
+  const includeRegFee = input.includeRegFee ?? true;
   const cars = input.earnerMode === 'dual' ? 2 : 1;
+  const annualRegFee = input.includeAutoGas && includeRegFee ? cars * metro.annualRegFee : 0;
   const annualAutoGas = input.includeAutoGas
-    ? cars * (metro.AutoIns + (input.commuteDays / 5) * 291 * metro.GasPrice)
+    ? cars * (metro.AutoIns + (input.commuteDays / 5) * 291 * metro.GasPrice) + annualRegFee
     : 0;
 
   let annualDaycare = 0;
@@ -189,9 +202,10 @@ export function runStressTest(input: StressTestInput): StressTestResult {
   const nominalLeftover =
     takeHome - annualHousing - annualUtilities - annualAutoGas - annualDaycare;
   const realLeftover = nominalLeftover / nonHRatio;
+  const mitFloor = getMitFloor(input.filing, input.kids);
+  const trueFreeCash = realLeftover - mitFloor;
 
   const housingToGrossPct = grossIncome > 0 ? (annualHousing / grossIncome) * 100 : 0;
-  const mitFloor = getMitFloor(input.filing, input.kids);
   const warningTier = getWarningTier(realLeftover, input.filing, input.kids);
 
   return {
@@ -210,15 +224,19 @@ export function runStressTest(input: StressTestInput): StressTestResult {
     monthlyBasePropTax,
     monthlyHomeIns,
     monthlyBasePiti,
+    monthlyMaintReserve,
+    annualMaintReserve,
     monthlyHoa,
     monthlyMudPid,
     monthlyTotalHousing,
     annualHousing,
     annualUtilities,
+    annualRegFee,
     annualAutoGas,
     annualDaycare,
     nominalLeftover,
     realLeftover,
+    trueFreeCash,
     nonHRPP,
     housingToGrossPct,
     mitFloor,
