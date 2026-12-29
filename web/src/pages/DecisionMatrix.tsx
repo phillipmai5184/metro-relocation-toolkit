@@ -170,15 +170,15 @@ export default function DecisionMatrix() {
   return (
     <div className="max-w-[1080px] mx-auto space-y-3.5">
       {/* Top Scenario Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2">
         <div
-          className="inline-flex flex-wrap bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
+          className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
           role="group"
           aria-label="Career income mode"
         >
           {(
             [
-              ['dual', 'SWE + Clinician (Dual)'],
+              ['dual', 'SWE + Clinician'],
               ['swe', 'SWE (Solo)'],
               ['hh', 'All Households'],
             ] as const
@@ -187,7 +187,7 @@ export default function DecisionMatrix() {
               key={val}
               type="button"
               onClick={() => setActiveMode(val)}
-              className={`px-3 py-1.5 rounded-full text-xs transition cursor-pointer ${
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-[11px] sm:text-xs text-center transition cursor-pointer ${
                 activeMode === val
                   ? 'bg-white text-blue-600 font-semibold shadow-sm'
                   : 'text-slate-600 font-medium hover:text-slate-900'
@@ -198,34 +198,57 @@ export default function DecisionMatrix() {
           ))}
         </div>
 
-        <div
-          className="inline-flex flex-wrap bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
-          role="group"
-          aria-label="Tax filing status"
-        >
-          {(
-            [
-              ['mfj', 'MFJ (Married)'],
-              ['single', 'Single'],
-            ] as const
-          ).map(([val, label]) => (
-            <button
-              key={val}
-              type="button"
-              onClick={() => setActiveFiling(val)}
-              className={`px-3 py-1.5 rounded-full text-xs transition cursor-pointer ${
-                activeFiling === val
-                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                  : 'text-slate-600 font-medium hover:text-slate-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="grid grid-cols-2 sm:contents gap-2">
+          <div
+            className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
+            role="group"
+            aria-label="Tax filing status"
+          >
+            {(
+              [
+                ['mfj', 'MFJ'],
+                ['single', 'Single'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setActiveFiling(val)}
+                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${
+                  activeFiling === val
+                    ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                    : 'text-slate-600 font-medium hover:text-slate-900'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
+            role="group"
+            aria-label="Metros shown"
+          >
+            {([5, 12] as const).map((lim) => (
+              <button
+                key={lim}
+                type="button"
+                onClick={() => setShowLimit(lim)}
+                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${
+                  showLimit === lim
+                    ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                    : 'text-slate-600 font-medium hover:text-slate-900'
+                }`}
+              >
+                {lim === 5 ? 'Top 5' : 'All 12'}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div
-          className="inline-flex flex-wrap bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
+          className="grid grid-cols-4 w-full sm:w-auto sm:inline-flex bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
           role="group"
           aria-label="Kids and childcare"
         >
@@ -234,7 +257,7 @@ export default function DecisionMatrix() {
               key={k}
               type="button"
               onClick={() => setActiveKids(k)}
-              className={`px-3 py-1.5 rounded-full text-xs transition cursor-pointer ${
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${
                 activeKids === k
                   ? 'bg-white text-blue-600 font-semibold shadow-sm'
                   : 'text-slate-600 font-medium hover:text-slate-900'
@@ -244,31 +267,10 @@ export default function DecisionMatrix() {
             </button>
           ))}
         </div>
-
-        <div
-          className="inline-flex flex-wrap bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
-          role="group"
-          aria-label="Metros shown"
-        >
-          {([5, 12] as const).map((lim) => (
-            <button
-              key={lim}
-              type="button"
-              onClick={() => setShowLimit(lim)}
-              className={`px-3 py-1.5 rounded-full text-xs transition cursor-pointer ${
-                showLimit === lim
-                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                  : 'text-slate-600 font-medium hover:text-slate-900'
-              }`}
-            >
-              {lim === 5 ? 'Top 5' : 'All 12'}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Presets & Modifier Chips */}
-      <div className="flex flex-wrap gap-2" aria-label="Weight presets and filters">
+      <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 sm:gap-2" aria-label="Weight presets and filters">
         {(
           [
             ['balanced', 'Balanced (Default)'],
@@ -423,7 +425,7 @@ export default function DecisionMatrix() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2 sm:gap-1.5">
           {visible.map((m, idx) => {
             const selPos = validSelectedIds.indexOf(m.id);
             const isSel = selPos !== -1;
@@ -431,63 +433,71 @@ export default function DecisionMatrix() {
               <div
                 key={m.id}
                 onClick={() => handleSelectMetro(m.id)}
-                className={`grid grid-cols-[26px_138px_1fr_46px] sm:grid-cols-[28px_185px_1fr_50px] gap-2 sm:gap-2.5 items-center px-2 py-1.5 -mx-2 rounded-lg cursor-pointer border transition ${
+                className={`flex flex-col gap-1.5 sm:grid sm:grid-cols-[28px_185px_1fr_50px] sm:gap-2.5 sm:items-center px-2.5 py-2 sm:px-2 sm:py-1.5 sm:-mx-2 rounded-xl sm:rounded-lg cursor-pointer border transition ${
                   isSel
                     ? 'bg-blue-50/80 border-blue-400/70'
-                    : 'border-transparent hover:bg-slate-100/70'
+                    : 'border-slate-100 sm:border-transparent hover:bg-slate-100/70'
                 }`}
               >
-                <div
-                  className={`text-xs text-center tabular-nums ${
-                    idx === 0 ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
-                  }`}
-                >
-                  #{idx + 1}
+                <div className="flex items-center justify-between gap-2 sm:contents">
+                  <div className="flex items-center gap-2 sm:contents">
+                    <div
+                      className={`text-xs text-center tabular-nums min-w-[24px] ${
+                        idx === 0 ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+                      }`}
+                    >
+                      #{idx + 1}
+                    </div>
+
+                    <div>
+                      <div className="text-[13px] font-semibold text-slate-900 leading-tight flex flex-wrap items-center gap-1">
+                        <span>
+                          {m.name}, {m.st}
+                        </span>
+                        {m.warningTier === 'priced_out' && (
+                          <span
+                            title="Structural real deficit exceeds -$10,000/yr"
+                            className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300"
+                          >
+                            Priced Out
+                          </span>
+                        )}
+                        {m.warningTier === 'small_deficit' && (
+                          <span
+                            title="Small annual real deficit ($0 to -$10,000/yr)"
+                            className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
+                          >
+                            Small Deficit
+                          </span>
+                        )}
+                        {m.warningTier === 'tight_budget' && (
+                          <span
+                            title={`Below MIT 2026 non-housing essentials floor ($${m.mitFloor.toLocaleString()}/yr for ${activeFiling.toUpperCase()}, ${activeKids} kid${activeKids === 1 ? '' : 's'})`}
+                            className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
+                          >
+                            Tight Budget
+                          </span>
+                        )}
+                        {isSel && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">
+                            {selPos === 0 ? 'A' : 'B'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500 tabular-nums mt-0.5">
+                        {includeEdu
+                          ? `${fmtUSD.format(m.leftVal)} · Ed ${m.eduNorm.toFixed(0)}`
+                          : `${fmtUSD.format(m.leftVal)} · ${(m.jobs / 1000).toFixed(1)}k SWE`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-sm font-bold text-right tabular-nums text-slate-900 sm:order-last">
+                    {m.total.toFixed(1)}
+                  </div>
                 </div>
 
-                <div>
-                  <div className="text-[13px] font-semibold text-slate-900 leading-tight flex flex-wrap items-center gap-1">
-                    <span>
-                      {m.name}, {m.st}
-                    </span>
-                    {m.warningTier === 'priced_out' && (
-                      <span
-                        title="Structural real deficit exceeds -$10,000/yr"
-                        className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300"
-                      >
-                        Priced Out
-                      </span>
-                    )}
-                    {m.warningTier === 'small_deficit' && (
-                      <span
-                        title="Small annual real deficit ($0 to -$10,000/yr)"
-                        className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
-                      >
-                        Small Deficit
-                      </span>
-                    )}
-                    {m.warningTier === 'tight_budget' && (
-                      <span
-                        title={`Below MIT 2026 non-housing essentials floor ($${m.mitFloor.toLocaleString()}/yr for ${activeFiling.toUpperCase()}, ${activeKids} kid${activeKids === 1 ? '' : 's'})`}
-                        className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
-                      >
-                        Tight Budget
-                      </span>
-                    )}
-                    {isSel && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">
-                        {selPos === 0 ? 'A' : 'B'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-slate-500 tabular-nums mt-0.5">
-                    {includeEdu
-                      ? `${fmtUSD.format(m.leftVal)} · Ed ${m.eduNorm.toFixed(0)}`
-                      : `${fmtUSD.format(m.leftVal)} · ${(m.jobs / 1000).toFixed(1)}k SWE`}
-                  </div>
-                </div>
-
-                <div className="h-[22px] bg-slate-200/80 rounded-lg overflow-hidden flex">
+                <div className="w-full h-[20px] sm:h-[22px] bg-slate-200/80 rounded-lg overflow-hidden flex">
                   {activeKeys.map((k) => {
                     const width = Math.max(0, m.parts[k]);
                     return (
@@ -502,10 +512,6 @@ export default function DecisionMatrix() {
                       />
                     );
                   })}
-                </div>
-
-                <div className="text-sm font-bold text-right tabular-nums text-slate-900">
-                  {m.total.toFixed(1)}
                 </div>
               </div>
             );

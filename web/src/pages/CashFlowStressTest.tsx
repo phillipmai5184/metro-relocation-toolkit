@@ -192,7 +192,7 @@ export default function CashFlowStressTest() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
             <label htmlFor="stress-metro" className="text-xs font-semibold text-slate-600">
               Metro:
             </label>
@@ -200,7 +200,7 @@ export default function CashFlowStressTest() {
               id="stress-metro"
               value={engineRow}
               onChange={(e) => handleMetroChange(Number(e.target.value))}
-              className="px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full sm:w-auto px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             >
               {SORTED_METROS.map((m) => (
                 <option key={m.GeoFIPS} value={m.engine_row}>
@@ -482,7 +482,7 @@ export default function CashFlowStressTest() {
               onChange={(e) => setMortgageRate(Number(e.target.value) / 100)}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-blue-600"
             />
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 mt-2">
               {BUYDOWN_SCENARIOS.map((sc) => {
                 const active = Math.abs(mortgageRate - sc.rate) < 0.0001;
                 return (
@@ -490,7 +490,7 @@ export default function CashFlowStressTest() {
                     key={sc.rate}
                     type="button"
                     onClick={() => setMortgageRate(sc.rate)}
-                    className={`px-2 py-1 text-[11px] font-semibold rounded-md border transition cursor-pointer ${
+                    className={`px-2 py-1.5 sm:py-1 text-[11px] font-semibold rounded-md border text-center transition cursor-pointer ${
                       active
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -554,13 +554,13 @@ export default function CashFlowStressTest() {
               onChange={(e) => setMonthlyHoa(Number(e.target.value))}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-slate-900"
             />
-            <div className="flex gap-1.5 mt-1.5">
+            <div className="grid grid-cols-4 sm:flex gap-1.5 mt-1.5">
               {[0, 100, 200, 350].map((v) => (
                 <button
                   key={v}
                   type="button"
                   onClick={() => setMonthlyHoa(v)}
-                  className={`px-2 py-0.5 text-[11px] font-semibold rounded-md border cursor-pointer ${
+                  className={`px-2 py-1.5 sm:py-0.5 text-[11px] font-semibold rounded-md border text-center cursor-pointer ${
                     monthlyHoa === v
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -591,17 +591,17 @@ export default function CashFlowStressTest() {
               onChange={(e) => setMudPidRatePct(Number(e.target.value))}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-slate-900"
             />
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 mt-1.5">
               {[
                 { v: 0, label: '0% None' },
-                { v: 0.5, label: '+0.50% TX PID' },
-                { v: 0.8, label: '+0.80% MUD / Mello-Roos' },
+                { v: 0.5, label: '+0.50% PID' },
+                { v: 0.8, label: '+0.80% MUD' },
               ].map((p) => (
                 <button
                   key={p.v}
                   type="button"
                   onClick={() => setMudPidRatePct(p.v)}
-                  className={`px-2 py-0.5 text-[11px] font-semibold rounded-md border cursor-pointer ${
+                  className={`px-2 py-1.5 sm:py-0.5 text-[11px] font-semibold rounded-md border text-center cursor-pointer ${
                     Math.abs(mudPidRatePct - p.v) < 0.001
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'

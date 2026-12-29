@@ -12,6 +12,17 @@
   --chart-8: #d97706;
 }
 
+html,
+body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.safe-area-pad {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
