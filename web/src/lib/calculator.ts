@@ -297,7 +297,8 @@ export function calcRawEduScore(
   gradRate: number,
   stateCode: string,
   aplusPrice: number,
-  pctBach: number
+  pctBach: number,
+  inStatePublicR1?: number
 ): number {
   const nicheScore = Math.max(
     0,
@@ -307,7 +308,7 @@ export function calcRawEduScore(
     )
   );
   const gradScore = Math.max(0, Math.min(100, (100 * (gradRate - 0.85)) / 0.15));
-  const r1 = STATE_PUBLIC_R1[stateCode] ?? 3;
+  const r1 = inStatePublicR1 ?? STATE_PUBLIC_R1[stateCode] ?? 3;
   const uniScore = Math.min(100, 50 + (50 * Math.log10(r1 + 1)) / Math.log10(11));
   const aplusScore = Math.max(
     0,
@@ -330,14 +331,10 @@ export function getMitFloor(filing: FilingStatus, kids: KidsCount): number {
   return MIT_FLOORS[filing][kids];
 }
 
-export function getWarningTier(
-  leftVal: number,
-  filing: FilingStatus,
-  kids: KidsCount
-): WarningTier {
-  if (leftVal < -10000) return 'priced_out';
-  if (leftVal < 0) return 'small_deficit';
-  if (leftVal < getMitFloor(filing, kids)) return 'tight_budget';
+export function getWarningTier(trueFreeCash: number): WarningTier {
+  if (trueFreeCash < -15000) return 'priced_out';
+  if (trueFreeCash < 0) return 'cash_negative';
+  if (trueFreeCash < 10000) return 'thin_buffer';
   return null;
 }
 
@@ -400,7 +397,7 @@ export function normalizeWeights(weights: WeightMap, includeEdu: boolean): Weigh
   return next;
 }
 
-/** Build the 12 CA/TX/NC target metros directly from `data/metros_40.json` + `data/decision_matrix_12.json` */
+/** Build all 40 U.S. metros directly from `data/metros_40.json` + `data/decision_matrix_12.json` */
 export function buildDecisionMetros(): DecisionMetroModel[] {
   const benchmark = METROS_40_DATA.benchmark;
   const engineByRow = new Map<number, ModelEngineRecord>();
@@ -417,10 +414,10 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       throw new Error(`Missing Model Engine row ${dm.engine_row} for ${dm.metro_area}`);
     }
     const meta = SHORT_METRO_META[dm.engine_row] ?? {
-      id: dm.metro_area.toLowerCase().slice(0, 3),
-      name: dm.metro_area,
-      subLabel: dm.metro_area,
-      isd: dm.flagship_suburb,
+      id: `msa_${dm.geoFips}`,
+      name: (dm.displayName ?? dm.metro_area).replace(/,\s*[A-Z-]+$/, ''),
+      subLabel: dm.subLabel ?? dm.metro_area,
+      isd: dm.nicheDistrictName ?? dm.flagship_suburb,
     };
 
     const leftNB = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
@@ -484,9 +481,16 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       }
     }
 
+    const pricePerSqFt = dm.pricePerSqFt ?? dm.median_price_per_sqft;
+    const inStatePublicR1 = dm.inStatePublicR1 ?? dm.in_state_public_r1_unis;
+
     return {
       id: meta.id,
       engineRow: dm.engine_row,
+      geoFips: dm.geoFips ?? eng.GeoFIPS,
+      isTarget12: Boolean(dm.isTarget12),
+      region: dm.region,
+      pricePerSqFt,
       name: meta.name,
       subLabel: meta.subLabel,
       fullName: dm.metro_area,
@@ -525,7 +529,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       utilitiesAnnual,
       autoGasAnnualByMode,
       autoGasRegAnnualByMode,
-      home: calcHomeValueScore(dm.median_price_per_sqft),
+      home: calcHomeValueScore(pricePerSqFt),
       weather: dm.camelot_climate_idx,
       safety: calcCitySafetyScore(dm.fbi_violent_crime_per_100k),
       safetySuburb: calcSuburbSafetyScore(dm.suburb_fbi_crime_per_100k),
@@ -535,7 +539,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       lq: dm.bls_swe_location_quotient,
       nicheRk: dm.niche_district_rank,
       gradRt: dm.district_hs_grad_rate,
-      inStatePublicR1: dm.in_state_public_r1_unis,
+      inStatePublicR1,
       aplusPrice: dm.a_plus_suburb_median_home,
       pctBach: dm.acs_pct_bachelors_plus,
       foodmpc: calcFoodMpcScore(dm.wallethub_foodie_score, dm.census_new_permits_per_1k),
@@ -545,7 +549,8 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
         dm.district_hs_grad_rate,
         dm.state,
         dm.a_plus_suburb_median_home,
-        dm.acs_pct_bachelors_plus
+        dm.acs_pct_bachelors_plus,
+        inStatePublicR1
       ),
       tradeOffNote: dm.trade_off_note,
     };
@@ -553,6 +558,9 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
 }
 
 export const ALL_DECISION_METROS: DecisionMetroModel[] = buildDecisionMetros();
+export const TARGET_12_DECISION_METROS: DecisionMetroModel[] = ALL_DECISION_METROS.filter(
+  (m) => m.isTarget12
+);
 
 export interface ScoreMatrixParams {
   metros?: DecisionMetroModel[];
@@ -664,7 +672,7 @@ export function scoreDecisionMetros(params: ScoreMatrixParams): ScoredMetro[] {
         moneyScore,
         eduNorm,
         safetyUsed,
-        warningTier: getWarningTier(postFixedRealCash, params.filing, params.kids),
+        warningTier: getWarningTier(trueFreeCash),
         mitFloor,
         waterfall,
         parts,

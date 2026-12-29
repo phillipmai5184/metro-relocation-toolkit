@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  ALL_DECISION_METROS,
   ALL_PILLAR_KEYS,
   PILLAR_LABELS,
   PRESETS,
+  TARGET_12_DECISION_METROS,
   fmtSignedUSD,
   fmtUSD,
   normalizeWeights,
@@ -14,10 +16,14 @@ import type {
   CashDisplayMode,
   FilingStatus,
   KidsCount,
+  MetroScope,
   PillarKey,
   PresetKey,
+  RegionFilter,
   WeightMap,
 } from '../lib/types';
+
+const REGION_FILTERS: readonly RegionFilter[] = ['All', 'West', 'South', 'Midwest', 'Northeast'];
 
 const PILLAR_COLORS: Record<PillarKey, string> = {
   money: 'var(--chart-1)',
@@ -40,10 +46,12 @@ const SLIDER_META: Array<{ key: PillarKey; label: string }> = [
 ];
 
 export default function DecisionMatrix() {
+  const [metroScope, setMetroScope] = useState<MetroScope>('target12');
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>('All');
   const [activeMode, setActiveMode] = useState<CareerMode>('dual');
   const [activeFiling, setActiveFiling] = useState<FilingStatus>('mfj');
   const [activeKids, setActiveKids] = useState<KidsCount>(0);
-  const [showLimit, setShowLimit] = useState<5 | 12>(5);
+  const [showAll, setShowAll] = useState<boolean>(false);
   const [activePreset, setActivePreset] = useState<PresetKey | null>('balanced');
   const [useNewBuyerTax, setUseNewBuyerTax] = useState<boolean>(true);
   const [useSuburbSafety, setUseSuburbSafety] = useState<boolean>(false);
@@ -75,15 +83,22 @@ export default function DecisionMatrix() {
     [weights, includeEdu]
   );
 
+  const activePool = useMemo(() => {
+    if (metroScope === 'target12') return TARGET_12_DECISION_METROS;
+    if (regionFilter === 'All') return ALL_DECISION_METROS;
+    return ALL_DECISION_METROS.filter((m) => m.region === regionFilter);
+  }, [metroScope, regionFilter]);
+
   const scored = useMemo(
     () =>
       scoreDecisionMetros({
+        metros: activePool,
         mode: activeMode,
         filing: activeFiling,
         kids: activeKids,
         useNewBuyerTax,
         useSuburbSafety,
-        includeNC,
+        includeNC: metroScope === 'target12' ? includeNC : true,
         includeEdu,
         includeAutoGasReg,
         includeMaintReserve,
@@ -91,6 +106,8 @@ export default function DecisionMatrix() {
         weights: normWeights,
       }),
     [
+      activePool,
+      metroScope,
       activeMode,
       activeFiling,
       activeKids,
@@ -112,14 +129,14 @@ export default function DecisionMatrix() {
 
   const winner = scored[0];
   const dfwIdx = scored.findIndex((m) => m.id === 'dfw');
-  const dfw = scored[dfwIdx];
+  const dfw = dfwIdx !== -1 ? scored[dfwIdx] : undefined;
   const topNc = scored.find((m) => m.st === 'NC');
   const topCa = scored.find((m) => m.st === 'CA');
   const sd = scored.find((m) => m.id === 'sd');
   const sahmTag =
     activeKids > 0 && activeMode === 'swe' && activeFiling === 'mfj' ? ' · SAHM $0' : '';
 
-  const visible = scored.slice(0, showLimit);
+  const visible = showAll ? scored : scored.slice(0, 5);
 
   const handlePresetClick = (preset: PresetKey) => {
     setActivePreset(preset);
@@ -185,10 +202,74 @@ export default function DecisionMatrix() {
 
   return (
     <div className="max-w-[1080px] mx-auto space-y-3.5">
-      {/* Decision Matrix Header Subtitle */}
-      <p className="text-xs text-slate-500 text-center sm:text-left">
-        All 12 entries model full U.S. Census Metropolitan Statistical Areas (MSAs)
-      </p>
+      {/* Decision Matrix Header Subtitle + Target 12 / All 40 Segmented Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div
+          className="inline-flex w-full sm:w-auto bg-slate-200/80 p-0.5 rounded-full border border-slate-300/90 gap-0.5"
+          role="group"
+          aria-label="Metro scope"
+        >
+          {(
+            [
+              ['target12', 'Target 12 (CA / TX / NC)'],
+              ['all40', 'All 40 U.S. Metros'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => {
+                setMetroScope(val);
+                if (val === 'target12') {
+                  setRegionFilter('All');
+                }
+              }}
+              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs text-center transition cursor-pointer ${metroScope === val
+                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                  : 'text-slate-600 font-medium hover:text-slate-900'
+                }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <p className="text-xs text-slate-500 text-center sm:text-right">
+          {metroScope === 'target12' ? '12' : '40'} U.S. Census MSAs · Oct 2026 Realtor.com $/SqFt · Fixed 7-pillar anchors
+        </p>
+      </div>
+
+      {/* Region Filter Pills (All 40 mode only) */}
+      {metroScope === 'all40' && (
+        <div
+          className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5"
+          role="group"
+          aria-label="Region filter"
+        >
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
+            Region:
+          </span>
+          {REGION_FILTERS.map((reg) => {
+            const count =
+              reg === 'All'
+                ? ALL_DECISION_METROS.length
+                : ALL_DECISION_METROS.filter((m) => m.region === reg).length;
+            return (
+              <button
+                key={reg}
+                type="button"
+                onClick={() => setRegionFilter(reg)}
+                className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${regionFilter === reg
+                    ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-sm'
+                    : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+                  }`}
+              >
+                {reg} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Top Scenario Toolbar */}
       <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2">
@@ -249,17 +330,17 @@ export default function DecisionMatrix() {
             role="group"
             aria-label="Metros shown"
           >
-            {([5, 12] as const).map((lim) => (
+            {([false, true] as const).map((isAll) => (
               <button
-                key={lim}
+                key={isAll ? 'all' : 'top5'}
                 type="button"
-                onClick={() => setShowLimit(lim)}
-                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${showLimit === lim
+                onClick={() => setShowAll(isAll)}
+                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${showAll === isAll
                     ? 'bg-white text-blue-600 font-semibold shadow-sm'
                     : 'text-slate-600 font-medium hover:text-slate-900'
                   }`}
               >
-                {lim === 5 ? 'Top 5' : 'All 12'}
+                {isAll ? `All ${scored.length}` : 'Top 5'}
               </button>
             ))}
           </div>
@@ -329,19 +410,21 @@ export default function DecisionMatrix() {
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
             }`}
         >
-          Flagship Suburbs Safety (All 12)
+          Flagship Suburbs Safety ({metroScope === 'target12' ? 'All 12' : 'All 40'})
         </button>
 
-        <button
-          type="button"
-          onClick={() => setIncludeNC((v) => !v)}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeNC
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-            }`}
-        >
-          Include NC (Raleigh &amp; Charlotte)
-        </button>
+        {metroScope === 'target12' && (
+          <button
+            type="button"
+            onClick={() => setIncludeNC((v) => !v)}
+            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeNC
+                ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+                : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+              }`}
+          >
+            Include NC (Raleigh &amp; Charlotte)
+          </button>
+        )}
 
         <button
           type="button"
@@ -409,13 +492,16 @@ export default function DecisionMatrix() {
               <span className="font-semibold text-slate-800">True Free Cash</span> deducts the Feb
               2026 MIT Essentials Floor <em>after</em> RPP deflation (groceries, healthcare,
               internet/phone &amp; misc essentials are already included — do not subtract health
-              insurance separately). Money Pillar stays anchored on Post-Fixed Cash.
+              insurance separately). Status badges evaluate True Free Cash (Priced Out &lt; −$15k,
+              Cash-Negative −$15k to &lt; $0, Thin Buffer $0 to &lt; $10k, Healthy Margin ≥ $10k).
             </>
           ) : (
             <>
               <span className="font-semibold text-slate-800">Post-Fixed Cash</span> shows real cash
               after Taxes, Housing (PITI + 1% Maint), Utilities, Auto/Gas/Reg &amp; Daycare, before
-              MIT essentials (flagged by the 3-tier warning badges).
+              MIT essentials. Status badges still evaluate{' '}
+              <span className="font-semibold text-slate-800">True Free Cash</span> (post-MIT
+              floor).
             </>
           )}
         </p>
@@ -562,26 +648,34 @@ export default function DecisionMatrix() {
                           </span>
                           {m.warningTier === 'priced_out' && (
                             <span
-                              title="Structural real deficit exceeds -$10,000/yr"
+                              title="True Free Cash (post-MIT floor) is below -$15,000/yr"
                               className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-300"
                             >
                               Priced Out
                             </span>
                           )}
-                          {m.warningTier === 'small_deficit' && (
+                          {m.warningTier === 'cash_negative' && (
                             <span
-                              title="Small annual real deficit ($0 to -$10,000/yr)"
+                              title="True Free Cash (post-MIT floor) is between -$15,000 and $0/yr"
                               className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
                             >
-                              Small Deficit
+                              Cash-Negative
                             </span>
                           )}
-                          {m.warningTier === 'tight_budget' && (
+                          {m.warningTier === 'thin_buffer' && (
                             <span
-                              title={`Below MIT 2026 non-housing essentials floor ($${m.mitFloor.toLocaleString()}/yr for ${activeFiling.toUpperCase()}, ${activeKids} kid${activeKids === 1 ? '' : 's'})`}
+                              title="True Free Cash (post-MIT floor) is between $0 and $10,000/yr"
                               className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
                             >
-                              Tight Budget
+                              Thin Buffer
+                            </span>
+                          )}
+                          {m.warningTier === null && (
+                            <span
+                              title="True Free Cash (post-MIT floor) is $10,000/yr or higher"
+                              className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300"
+                            >
+                              Healthy Margin
                             </span>
                           )}
                           {isSel && (

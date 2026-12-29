@@ -240,10 +240,13 @@ class TestDecisionMatrix12Parity:
         meta = decision_matrix_12_json["metadata"]
         assert meta["column_range"] == "A:AD"
         assert meta["column_count"] == 30
-        assert len(decision_matrix_12_json["metros"]) == 12
+        assert len(decision_matrix_12_json["metros"]) == 40
+        target_12 = [m for m in decision_matrix_12_json["metros"] if m.get("isTarget12")]
+        assert len(target_12) == 12
+        assert len([m for m in decision_matrix_12_json["metros"] if not m.get("isTarget12")]) == 28
 
         state_counts: dict[str, int] = {}
-        for m in decision_matrix_12_json["metros"]:
+        for m in target_12:
             state_counts[m["state"]] = state_counts.get(m["state"], 0) + 1
         assert state_counts == {"TX": 4, "CA": 6, "NC": 2}
 
@@ -278,7 +281,14 @@ class TestDecisionMatrix12Parity:
         ws = workbook["CA, TX & NC Decision Matrix"]
         _, _, evaluated_dm = evaluate_decision_matrix(workbook, evaluated_engine)
         columns = decision_matrix_12_json["metadata"]["columns"]
-        metros = decision_matrix_12_json["metros"]
+        metros = [m for m in decision_matrix_12_json["metros"] if m.get("isTarget12")]
+
+        # Oct 2026 Realtor.com full-MSA $/SqFt synced values replaced legacy col E
+        synced_ppsf_by_row = {
+            25: 197, 26: 226, 27: 213, 28: 216,
+            29: 583, 30: 169, 31: 338, 32: 168,
+            33: 630, 34: 821, 35: 642, 36: 330,
+        }
 
         cells_checked = 0
         for expected_row_idx, record in zip(range(25, 37), metros, strict=True):
@@ -298,11 +308,14 @@ class TestDecisionMatrix12Parity:
                     )
 
                 is_formula = isinstance(raw_excel_val, str) and raw_excel_val.startswith("=")
-                expected_val = (
-                    evaluated_dm[expected_row_idx][col_letter]
-                    if is_formula
-                    else raw_excel_val
-                )
+                if col_letter == "E":
+                    expected_val = synced_ppsf_by_row[expected_row_idx]
+                else:
+                    expected_val = (
+                        evaluated_dm[expected_row_idx][col_letter]
+                        if is_formula
+                        else raw_excel_val
+                    )
                 _assert_cell_equal(
                     json_val,
                     expected_val,
@@ -316,7 +329,11 @@ class TestDecisionMatrix12Parity:
         self, decision_matrix_12_json: dict[str, Any]
     ) -> None:
         col_to_key = {c["col"]: c["key"] for c in decision_matrix_12_json["metadata"]["columns"]}
-        by_row = {m["matrix_row"]: m for m in decision_matrix_12_json["metros"]}
+        by_row = {
+            m["matrix_row"]: m
+            for m in decision_matrix_12_json["metros"]
+            if m.get("isTarget12")
+        }
 
         for row_idx, expected_cols in EXPECTED_DECISION_MATRIX_SCORES.items():
             rec = by_row[row_idx]

@@ -3,6 +3,12 @@ export type FilingStatus = 'mfj' | 'single';
 export type KidsCount = 0 | 1 | 2 | 3;
 export type CashDisplayMode = 'true_free' | 'post_fixed';
 
+export type MetroScope = 'target12' | 'all40';
+
+export type Region = 'West' | 'South' | 'Midwest' | 'Northeast';
+
+export type RegionFilter = 'All' | Region;
+
 export type PillarKey =
   | 'money'
   | 'home'
@@ -16,7 +22,7 @@ export type WeightMap = Record<PillarKey, number>;
 
 export type PresetKey = 'balanced' | 'family' | 'money' | 'foodmpc' | 'career';
 
-export type WarningTier = 'priced_out' | 'small_deficit' | 'tight_budget' | null;
+export type WarningTier = 'priced_out' | 'cash_negative' | 'thin_buffer' | null;
 
 export interface ModelEngineRecord {
   engine_row: number;
@@ -74,23 +80,41 @@ export interface Metros40Dataset {
 }
 
 export interface DecisionMatrixRow {
-  matrix_row: number;
+  matrix_row?: number | null;
   engine_row: number;
   metro_area: string;
   state: string;
+  isTarget12: boolean;
+  geoFips: string;
+  region: Region;
+  displayName?: string;
+  subLabel?: string;
   live_real_leftover: number;
   median_price_per_sqft: number;
+  pricePerSqFt?: number;
   camelot_climate_idx: number;
+  climateIndex?: number;
   fbi_violent_crime_per_100k: number;
+  violentCrimeCity?: number;
   wallethub_foodie_score: number;
+  foodieScore?: number;
   census_new_permits_per_1k: number;
+  newPermitsPer1k?: number;
   bls_swe_jobs: number;
+  sweJobs?: number;
   bls_swe_location_quotient: number;
+  sweLQ?: number;
+  nicheDistrictName?: string;
   niche_district_rank: number;
+  nicheDistrictRank?: number;
   district_hs_grad_rate: number;
+  districtGradRate?: number;
   in_state_public_r1_unis: number;
+  inStatePublicR1?: number;
   a_plus_suburb_median_home: number;
+  aPlusSuburbMedianHome?: number;
   acs_pct_bachelors_plus: number;
+  pctBachelors?: number;
   money_score: number;
   home_value_score: number;
   weather_score: number;
@@ -103,14 +127,20 @@ export interface DecisionMatrixRow {
   sort_key: number;
   trade_off_note: string;
   flagship_suburb: string;
+  flagshipSuburb?: string;
   suburb_fbi_crime_per_100k: number;
-  in_state_flagship_tuition_fees: number;
+  violentCrimeSuburb?: number;
+  in_state_flagship_tuition_fees?: number;
+  notes?: string;
 }
 
 export interface DecisionMatrix12Dataset {
   metadata: {
     version: string;
     metro_count: number;
+    target12_count?: number;
+    price_per_sqft_source?: string;
+    updated?: string;
     default_weights: Record<string, number>;
   };
   metros: DecisionMatrixRow[];
@@ -119,6 +149,10 @@ export interface DecisionMatrix12Dataset {
 export interface DecisionMetroModel {
   id: string;
   engineRow: number;
+  geoFips: string;
+  isTarget12: boolean;
+  region: Region;
+  pricePerSqFt: number;
   name: string;
   subLabel: string;
   fullName: string;

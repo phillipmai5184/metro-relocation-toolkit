@@ -37,46 +37,48 @@ const fmtDeduction = (v: number): string =>
 
 function StatusBadge({
   tier,
-  mitFloor,
   compact = false,
 }: {
   tier: WarningTier;
-  mitFloor: number;
+  mitFloor?: number;
   compact?: boolean;
 }) {
   if (tier === 'priced_out') {
     return (
       <span
-        title="Structural real deficit exceeds -$10,000/yr"
+        title="True Free Cash (post-MIT floor) is below -$15,000/yr"
         className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-300"
       >
-        {compact ? 'Priced Out' : 'Priced Out (< -$10k)'}
+        {compact ? 'Priced Out' : 'Priced Out (< -$15k)'}
       </span>
     );
   }
-  if (tier === 'small_deficit') {
+  if (tier === 'cash_negative') {
     return (
       <span
-        title="Small annual real deficit ($0 to -$10,000/yr)"
+        title="True Free Cash (post-MIT floor) is between -$15,000 and $0/yr"
         className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-300"
       >
-        {compact ? 'Small Deficit' : 'Small Deficit (-$10k to $0)'}
+        {compact ? 'Cash-Negative' : 'Cash-Negative (-$15k to < $0)'}
       </span>
     );
   }
-  if (tier === 'tight_budget') {
+  if (tier === 'thin_buffer') {
     return (
       <span
-        title={`Below MIT Living Wage non-housing essentials floor (${fmtUSD.format(mitFloor)}/yr)`}
+        title="True Free Cash (post-MIT floor) is between $0 and $10,000/yr"
         className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
       >
-        {compact ? 'Tight Budget' : `Tight Budget (< MIT ${fmtUSD.format(mitFloor)})`}
+        {compact ? 'Thin Buffer' : 'Thin Buffer ($0 to < $10k)'}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-      Healthy Margin
+    <span
+      title="True Free Cash (post-MIT floor) is $10,000/yr or higher"
+      className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300"
+    >
+      {compact ? 'Healthy Margin' : 'Healthy Margin (≥ $10k)'}
     </span>
   );
 }

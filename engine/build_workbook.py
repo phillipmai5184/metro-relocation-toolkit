@@ -270,9 +270,10 @@ def build_workbook(
     ws_dm["G5"].value = weights["career"]
     ws_dm["H5"].value = weights["education"]
 
-    dm_metros = dm_data["metros"]
+    # Filter to the original 12 CA/TX/NC target metros for the Excel Decision Matrix tab
+    dm_metros = [m for m in dm_data["metros"] if m.get("isTarget12", True)]
     if len(dm_metros) != 12:
-        raise ValueError(f"Expected 12 Decision Matrix metros, got {len(dm_metros)}")
+        raise ValueError(f"Expected 12 Target Decision Matrix metros (isTarget12=True), got {len(dm_metros)}")
 
     for row_idx, rec in zip(range(25, 37), dm_metros, strict=True):
         for col_letter in DECISION_MATRIX_INPUT_COLS:

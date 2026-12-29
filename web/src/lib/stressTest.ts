@@ -206,7 +206,7 @@ export function runStressTest(input: StressTestInput): StressTestResult {
   const trueFreeCash = realLeftover - mitFloor;
 
   const housingToGrossPct = grossIncome > 0 ? (annualHousing / grossIncome) * 100 : 0;
-  const warningTier = getWarningTier(realLeftover, input.filing, input.kids);
+  const warningTier = getWarningTier(trueFreeCash);
 
   return {
     metro,

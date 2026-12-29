@@ -6,6 +6,7 @@ import {
   ALL_DECISION_METROS,
   MIT_FLOORS,
   PRESETS,
+  TARGET_12_DECISION_METROS,
   calcBlsCareerScore,
   calcFoodMpcScore,
   calcMoneyScore,
@@ -92,7 +93,8 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
   const legacyById = new Map(legacy.ALL_METROS.map((m) => [m.id, m]));
 
   it('matches all 12 metros financial Model Engine calculations (144 scenario cells + PITI + PropTax + Daycare)', () => {
-    expect(ALL_DECISION_METROS).toHaveLength(12);
+    expect(ALL_DECISION_METROS).toHaveLength(40);
+    expect(TARGET_12_DECISION_METROS).toHaveLength(12);
     const scenarios: Array<`${CareerMode}_${FilingStatus}`> = [
       'dual_mfj',
       'dual_single',
@@ -102,7 +104,7 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
       'hh_single',
     ];
 
-    for (const tsMetro of ALL_DECISION_METROS) {
+    for (const tsMetro of TARGET_12_DECISION_METROS) {
       const leg = legacyById.get(tsMetro.id);
       expect(leg, `Missing legacy metro ${tsMetro.id}`).toBeDefined();
       if (!leg) continue;
@@ -147,18 +149,16 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
     }
   });
 
-  it('enforces MIT Living Wage 3-tier warnings and SAHM $0 daycare logic', () => {
+  it('enforces True Free Cash 4-tier warning badges and SAHM $0 daycare logic', () => {
     expect(MIT_FLOORS.single).toEqual([15150, 28036, 33103, 37608]);
     expect(MIT_FLOORS.mfj).toEqual([28396, 34953, 39105, 43781]);
 
-    expect(getWarningTier(-10001, 'mfj', 0)).toBe('priced_out');
-    expect(getWarningTier(-10000, 'mfj', 0)).toBe('small_deficit');
-    expect(getWarningTier(-1, 'mfj', 0)).toBe('small_deficit');
-    expect(getWarningTier(0, 'mfj', 0)).toBe('tight_budget');
-    expect(getWarningTier(28395, 'mfj', 0)).toBe('tight_budget');
-    expect(getWarningTier(28396, 'mfj', 0)).toBeNull();
-    expect(getWarningTier(34952, 'mfj', 1)).toBe('tight_budget');
-    expect(getWarningTier(34953, 'mfj', 1)).toBeNull();
+    expect(getWarningTier(-15001)).toBe('priced_out');
+    expect(getWarningTier(-15000)).toBe('cash_negative');
+    expect(getWarningTier(-1)).toBe('cash_negative');
+    expect(getWarningTier(0)).toBe('thin_buffer');
+    expect(getWarningTier(9999)).toBe('thin_buffer');
+    expect(getWarningTier(10000)).toBeNull();
 
     const dfw = ALL_DECISION_METROS.find((m) => m.id === 'dfw')!;
     // Solo SWE + MFJ => $0 SAHM daycare even with 2 kids
@@ -256,6 +256,37 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
     expect(wf.nominalPostFixed + wf.rppAdj).toBe(wf.postFixedRealCash);
     expect(wf.postFixedRealCash - wf.mitEssentials).toBe(wf.trueFreeCash);
     expect(wf.finalCash).toBe(wf.trueFreeCash);
+  });
+
+  it('keeps numerical scores identical when switching between Target 12 and All 40 metros', () => {
+    const baseOpts = {
+      mode: 'dual' as const,
+      filing: 'mfj' as const,
+      kids: 0 as const,
+      useNewBuyerTax: true,
+      useSuburbSafety: false,
+      includeNC: true,
+      includeEdu: true,
+      includeAutoGasReg: true,
+      includeMaintReserve: true,
+      cashDisplayMode: 'true_free' as const,
+      weights: PRESETS.balanced,
+    };
+    const scored12 = scoreDecisionMetros({ ...baseOpts, metros: TARGET_12_DECISION_METROS });
+    const scored40 = scoreDecisionMetros({ ...baseOpts, metros: ALL_DECISION_METROS });
+    expect(scored12).toHaveLength(12);
+    expect(scored40).toHaveLength(40);
+
+    const byId40 = new Map(scored40.map((m) => [m.id, m]));
+    for (const m12 of scored12) {
+      const m40 = byId40.get(m12.id)!;
+      expect(m40).toBeDefined();
+      expect(m40.total).toBe(m12.total);
+      expect(m40.moneyScore).toBe(m12.moneyScore);
+      expect(m40.home).toBe(m12.home);
+      expect(m40.eduNorm).toBe(m12.eduNorm);
+      expect(m40.parts).toEqual(m12.parts);
+    }
   });
 });
 
