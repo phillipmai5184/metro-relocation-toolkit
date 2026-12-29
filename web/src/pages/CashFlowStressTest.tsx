@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { METROS_40_DATA, fmtSignedUSD, fmtUSD } from '../lib/calculator';
 import {
-  BUYDOWN_SCENARIOS,
   getMetroByEngineRow,
   runStressTest,
   type EarnerMode,
@@ -11,17 +10,42 @@ import type { FilingStatus, KidsCount, WarningTier } from '../lib/types';
 const SORTED_METROS = [...METROS_40_DATA.metros].sort((a, b) => a.MSA.localeCompare(b.MSA));
 const DEFAULT_DFW_ROW = 13;
 
+const PRICE_TIERS = [
+  { label: 'Starter', mult: 0.75 },
+  { label: 'Median', mult: 1.0 },
+  { label: 'Move-Up', mult: 1.25 },
+  { label: 'Premium', mult: 1.5 },
+] as const;
+
+const SURCHARGE_PRESETS = [
+  { label: 'Standard Resale', hoa: 0, mud: 0 },
+  { label: 'Typical HOA Suburb', hoa: 125, mud: 0 },
+  { label: 'New-Build Special District', hoa: 125, mud: 0.6 },
+] as const;
+
+const RELATIVE_RATE_OFFSETS = [
+  { offset: -0.015, label: 'Builder Buydown / Refi', tag: '-1.50%' },
+  { offset: -0.01, label: 'Lower Rate', tag: '-1.00%' },
+  { offset: 0, label: 'Selected Rate', tag: 'Base Rate' },
+  { offset: 0.005, label: 'Rate Bump', tag: '+0.50%' },
+  { offset: 0.01, label: 'High-Rate Stress', tag: '+1.00%' },
+] as const;
+
+const roundTo5k = (price: number): number => Math.round(price / 5000) * 5000;
+const fmtDeduction = (v: number): string =>
+  Math.round(v) === 0 ? '$0' : `−${fmtUSD.format(Math.abs(v))}`;
+
 function StatusBadge({ tier, mitFloor }: { tier: WarningTier; mitFloor: number }) {
   if (tier === 'priced_out') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-300">
+      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-300">
         Priced Out (&lt; -$10k)
       </span>
     );
   }
   if (tier === 'small_deficit') {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-300">
+      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-300">
         Small Deficit (-$10k to $0)
       </span>
     );
@@ -30,14 +54,14 @@ function StatusBadge({ tier, mitFloor }: { tier: WarningTier; mitFloor: number }
     return (
       <span
         title={`Below MIT Living Wage non-housing essentials floor (${fmtUSD.format(mitFloor)}/yr)`}
-        className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
+        className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"
       >
         Tight Budget (&lt; MIT {fmtUSD.format(mitFloor)})
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
       Healthy Margin
     </span>
   );
@@ -62,6 +86,7 @@ export default function CashFlowStressTest() {
   const [commuteDays, setCommuteDays] = useState<number>(5);
   const [includeAutoGas, setIncludeAutoGas] = useState<boolean>(true);
   const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(true);
+  const [showDistrictInfo, setShowDistrictInfo] = useState<boolean>(false);
 
   const selectedMetro = useMemo(() => getMetroByEngineRow(engineRow), [engineRow]);
 
@@ -113,26 +138,11 @@ export default function CashFlowStressTest() {
     ]
   );
 
-  const buydownRows = useMemo(() => {
-    const base641 = runStressTest({
-      engineRow,
-      earnerMode,
-      salary1,
-      salary2,
-      filing,
-      kids,
-      sahmZeroDaycare,
-      homePrice,
-      downPaymentPct,
-      mortgageRate: 0.0641,
-      useNewBuyerTax,
-      monthlyHoa,
-      mudPidRatePct,
-      commuteDays,
-      includeAutoGas,
-      includeMaintReserve,
-    });
-    return BUYDOWN_SCENARIOS.map((sc) => {
+  const sensitivityRows = useMemo(() => {
+    const baseRate = mortgageRate;
+    return RELATIVE_RATE_OFFSETS.map((sc) => {
+      const clampedRate = Math.max(0.02, Math.round((baseRate + sc.offset) * 10000) / 10000);
+      const isBase = sc.offset === 0;
       const res = runStressTest({
         engineRow,
         earnerMode,
@@ -143,7 +153,7 @@ export default function CashFlowStressTest() {
         sahmZeroDaycare,
         homePrice,
         downPaymentPct,
-        mortgageRate: sc.rate,
+        mortgageRate: clampedRate,
         useNewBuyerTax,
         monthlyHoa,
         mudPidRatePct,
@@ -153,9 +163,10 @@ export default function CashFlowStressTest() {
       });
       return {
         ...sc,
+        rate: clampedRate,
+        isBase,
         res,
-        monthlyDeltaVsBase: res.monthlyTotalHousing - base641.monthlyTotalHousing,
-        leftoverDeltaVsBase: res.realLeftover - base641.realLeftover,
+        monthlyDeltaVsBase: res.monthlyTotalHousing - result.monthlyTotalHousing,
       };
     });
   }, [
@@ -168,12 +179,14 @@ export default function CashFlowStressTest() {
     sahmZeroDaycare,
     homePrice,
     downPaymentPct,
+    mortgageRate,
     useNewBuyerTax,
     monthlyHoa,
     mudPidRatePct,
     commuteDays,
     includeAutoGas,
     includeMaintReserve,
+    result.monthlyTotalHousing,
   ]);
 
   const surchargeMonthly = result.monthlyHoa + result.monthlyMudPid;
@@ -432,24 +445,56 @@ export default function CashFlowStressTest() {
           </div>
 
           <div>
-            <div className="flex justify-between text-xs mb-1">
+            <div className="flex items-center justify-between gap-2 text-xs mb-1">
               <label htmlFor="stress-price" className="font-semibold text-slate-700">
                 Purchase Price
               </label>
-              <span className="font-bold text-slate-900 tabular-nums">
-                {fmtUSD.format(homePrice)}
-              </span>
+              <input
+                aria-label="Purchase price dollars"
+                type="number"
+                min={50000}
+                max={5000000}
+                step={5000}
+                value={homePrice}
+                onChange={(e) => setHomePrice(Math.max(0, Number(e.target.value) || 0))}
+                className="w-32 px-2 py-0.5 text-right text-xs font-bold text-slate-900 rounded-md border border-slate-300 tabular-nums"
+              />
             </div>
             <input
               id="stress-price"
               type="range"
               min={200000}
               max={2500000}
-              step={10000}
-              value={homePrice}
+              step={5000}
+              value={Math.min(2500000, Math.max(200000, homePrice))}
               onChange={(e) => setHomePrice(Number(e.target.value))}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-slate-900"
             />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-2">
+              {PRICE_TIERS.map((tier) => {
+                const tierPrice = roundTo5k(selectedMetro.HomePrice * tier.mult);
+                const isActive = Math.abs(homePrice - tierPrice) < 2500;
+                return (
+                  <button
+                    key={tier.label}
+                    type="button"
+                    onClick={() => setHomePrice(tierPrice)}
+                    className={`px-1.5 py-1 text-[10.5px] font-semibold rounded-md border text-center transition cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div>
+                      {tier.label} ({tier.mult}×)
+                    </div>
+                    <div className={`text-[10px] tabular-nums ${isActive ? 'text-blue-100' : 'text-slate-500'}`}>
+                      {fmtUSD.format(tierPrice)}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>
@@ -485,28 +530,35 @@ export default function CashFlowStressTest() {
             <input
               id="stress-rate"
               type="range"
-              min={3.5}
-              max={8.5}
+              min={2.0}
+              max={9.5}
               step={0.01}
               value={Number((mortgageRate * 100).toFixed(2))}
               onChange={(e) => setMortgageRate(Number(e.target.value) / 100)}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-blue-600"
             />
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 mt-2">
-              {BUYDOWN_SCENARIOS.map((sc) => {
-                const active = Math.abs(mortgageRate - sc.rate) < 0.0001;
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 mt-2">
+              {RELATIVE_RATE_OFFSETS.map((sc) => {
+                const targetRate = Math.max(
+                  0.02,
+                  Math.round((mortgageRate + sc.offset) * 10000) / 10000
+                );
+                const isBase = sc.offset === 0;
                 return (
                   <button
-                    key={sc.rate}
+                    key={sc.tag}
                     type="button"
-                    onClick={() => setMortgageRate(sc.rate)}
-                    className={`px-2 py-1.5 sm:py-1 text-[11px] font-semibold rounded-md border text-center transition cursor-pointer ${
-                      active
+                    onClick={() => setMortgageRate(targetRate)}
+                    className={`px-1.5 py-1.5 sm:py-1 text-[10.5px] font-semibold rounded-md border text-center transition cursor-pointer ${
+                      isBase
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    {(sc.rate * 100).toFixed(2)}% {sc.tag}
+                    <div className="tabular-nums">{(targetRate * 100).toFixed(2)}%</div>
+                    <div className={`text-[9.5px] ${isBase ? 'text-blue-100' : 'text-slate-500'}`}>
+                      {sc.tag}
+                    </div>
                   </button>
                 );
               })}
@@ -527,11 +579,25 @@ export default function CashFlowStressTest() {
           </label>
         </div>
 
-        {/* Card 3: HOA / MUD / PID / Commute Surcharges */}
+        {/* Card 3: HOA & Local Assessment Surcharge */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
-              3. New-Build HOA, MUD/PID &amp; Commute
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span>3. HOA &amp; Local Assessment Surcharge</span>
+              <button
+                type="button"
+                onClick={() => setShowDistrictInfo((v) => !v)}
+                aria-expanded={showDistrictInfo}
+                aria-label="About local special district assessments"
+                title="Click for state special district examples"
+                className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold transition cursor-pointer shrink-0 ${
+                  showDistrictInfo
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                }`}
+              >
+                i
+              </button>
             </h3>
             <button
               type="button"
@@ -539,10 +605,45 @@ export default function CashFlowStressTest() {
                 setMonthlyHoa(0);
                 setMudPidRatePct(0);
               }}
-              className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+              className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer shrink-0"
             >
-              Zero Surcharges
+              Reset
             </button>
+          </div>
+
+          {showDistrictInfo && (
+            <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200/80 text-[11px] text-blue-950 leading-snug">
+              <strong className="font-semibold">Special districts vary by state:</strong> e.g., TX
+              MUD/PID, CO Metro District, CA Mello-Roos (CFD), and FL CDD. These add recurring
+              annual assessments on top of base city/county/school property taxes in many newer
+              master-planned communities.
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            {SURCHARGE_PRESETS.map((p) => {
+              const active = monthlyHoa === p.hoa && Math.abs(mudPidRatePct - p.mud) < 0.001;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setMonthlyHoa(p.hoa);
+                    setMudPidRatePct(p.mud);
+                  }}
+                  className={`px-2 py-1.5 text-[10.5px] font-semibold rounded-lg border text-center transition cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <div>{p.label}</div>
+                  <div className={`text-[9.5px] tabular-nums ${active ? 'text-slate-300' : 'text-slate-500'}`}>
+                    ${p.hoa}/mo · +{p.mud.toFixed(2)}%
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           <div>
@@ -564,28 +665,12 @@ export default function CashFlowStressTest() {
               onChange={(e) => setMonthlyHoa(Number(e.target.value))}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-slate-900"
             />
-            <div className="grid grid-cols-4 sm:flex gap-1.5 mt-1.5">
-              {[0, 100, 200, 350].map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setMonthlyHoa(v)}
-                  className={`px-2 py-1.5 sm:py-0.5 text-[11px] font-semibold rounded-md border text-center cursor-pointer ${
-                    monthlyHoa === v
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  ${v}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div>
             <div className="flex justify-between text-xs mb-1">
               <label htmlFor="stress-mud" className="font-semibold text-slate-700">
-                MUD / PID / Mello-Roos Surcharge
+                Extra Local Assessment Tax
               </label>
               <span className="font-bold text-slate-900 tabular-nums">
                 +{mudPidRatePct.toFixed(2)}% ({fmtUSD.format(result.monthlyMudPid)}/mo)
@@ -601,26 +686,10 @@ export default function CashFlowStressTest() {
               onChange={(e) => setMudPidRatePct(Number(e.target.value))}
               className="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-slate-900"
             />
-            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 mt-1.5">
-              {[
-                { v: 0, label: '0% None' },
-                { v: 0.5, label: '+0.50% PID' },
-                { v: 0.8, label: '+0.80% MUD' },
-              ].map((p) => (
-                <button
-                  key={p.v}
-                  type="button"
-                  onClick={() => setMudPidRatePct(p.v)}
-                  className={`px-2 py-1.5 sm:py-0.5 text-[11px] font-semibold rounded-md border text-center cursor-pointer ${
-                    Math.abs(mudPidRatePct - p.v) < 0.001
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            <p className="text-[10.5px] text-slate-500 mt-1">
+              Special districts vary by state (e.g., TX MUD/PID, CO Metro District, CA Mello-Roos,
+              FL CDD).
+            </p>
           </div>
 
           <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
@@ -681,71 +750,70 @@ export default function CashFlowStressTest() {
 
       {/* Bottom 2-Column Outputs: Builder Buydown Matrix + Cash-Flow Waterfall */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Builder Buydown Rate Comparison Table */}
+        {/* Relative Mortgage Rate Sensitivity Matrix */}
         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200">
             <h3 className="text-sm sm:text-base font-bold text-slate-900">
-              Builder Rate Buydown Stress Matrix (4.99% → 7.21%)
+              Mortgage Rate Sensitivity
             </h3>
             <p className="text-xs text-slate-500">
-              Click any row to apply that mortgage rate above. Deltas compare against the 6.41%
-              baseline.
+              Computed dynamically relative to your selected base rate ({(mortgageRate * 100).toFixed(2)}%, clamped at 2.00% min). Click any row to apply that rate.
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm tabular-nums">
               <thead className="bg-slate-50 border-b border-slate-200 text-left text-[11px] uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-2.5">Rate Scenario</th>
-                  <th className="px-3 py-2.5 text-right">Monthly P&amp;I</th>
+                  <th className="px-4 py-2.5">Scenario</th>
+                  <th className="px-3 py-2.5 text-right">Rate</th>
                   <th className="px-3 py-2.5 text-right">All-In / mo</th>
-                  <th className="px-3 py-2.5 text-right">vs. 6.41%</th>
-                  <th className="px-3 py-2.5 text-right">Real Leftover</th>
+                  <th className="px-3 py-2.5 text-right">Δ / mo</th>
+                  <th className="px-3 py-2.5 text-right">True Free Cash</th>
                   <th className="px-4 py-2.5 text-right">MIT Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {buydownRows.map((row) => {
-                  const isActive = Math.abs(mortgageRate - row.rate) < 0.0001;
-                  return (
-                    <tr
-                      key={row.rate}
-                      onClick={() => setMortgageRate(row.rate)}
-                      className={`cursor-pointer transition ${
-                        isActive ? 'bg-blue-50/80 font-semibold' : 'hover:bg-slate-50'
+                {sensitivityRows.map((row) => (
+                  <tr
+                    key={row.tag}
+                    onClick={() => setMortgageRate(row.rate)}
+                    className={`cursor-pointer transition ${
+                      row.isBase ? 'bg-blue-50/90 font-semibold' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <td className="px-4 py-2.5 text-slate-900 font-bold whitespace-nowrap">
+                      <span>{row.label}</span>
+                      <span className="ml-1.5 text-[11px] font-medium text-slate-500">
+                        ({row.tag})
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-slate-800 font-semibold">
+                      {(row.rate * 100).toFixed(2)}%
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                      {fmtUSD.format(row.res.monthlyTotalHousing)}
+                    </td>
+                    <td
+                      className={`px-3 py-2.5 text-right font-semibold ${
+                        row.isBase || Math.abs(row.monthlyDeltaVsBase) < 1
+                          ? 'text-slate-400'
+                          : row.monthlyDeltaVsBase < 0
+                            ? 'text-emerald-700'
+                            : 'text-rose-700'
                       }`}
                     >
-                      <td className="px-4 py-2.5 text-slate-900 font-bold whitespace-nowrap">
-                        {row.label}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-slate-700">
-                        {fmtUSD.format(row.res.monthlyPI)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                        {fmtUSD.format(row.res.monthlyTotalHousing)}
-                      </td>
-                      <td
-                        className={`px-3 py-2.5 text-right font-semibold ${
-                          Math.abs(row.monthlyDeltaVsBase) < 1
-                            ? 'text-slate-400'
-                            : row.monthlyDeltaVsBase < 0
-                              ? 'text-emerald-700'
-                              : 'text-rose-700'
-                        }`}
-                      >
-                        {Math.abs(row.monthlyDeltaVsBase) < 1
-                          ? 'Baseline'
-                          : `${fmtSignedUSD(row.monthlyDeltaVsBase)}/mo`}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                        {fmtUSD.format(row.res.realLeftover)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        <StatusBadge tier={row.res.warningTier} mitFloor={row.res.mitFloor} />
-                      </td>
-                    </tr>
-                  );
-                })}
+                      {row.isBase
+                        ? '$0/mo'
+                        : `${fmtSignedUSD(row.monthlyDeltaVsBase)}/mo`}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                      {fmtUSD.format(row.res.trueFreeCash)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      <StatusBadge tier={row.res.warningTier} mitFloor={row.res.mitFloor} />
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -775,19 +843,19 @@ export default function CashFlowStressTest() {
               <tr>
                 <td className="py-1.5 text-slate-600">Federal Income Tax (2026 IRS)</td>
                 <td className="py-1.5 text-right text-rose-700">
-                  −{fmtUSD.format(result.fedTaxDollars)}
+                  {fmtDeduction(result.fedTaxDollars)}
                 </td>
               </tr>
               <tr>
                 <td className="py-1.5 text-slate-600">FICA ($184.5k OASDI cap/earner)</td>
                 <td className="py-1.5 text-right text-rose-700">
-                  −{fmtUSD.format(result.ficaDollars)}
+                  {fmtDeduction(result.ficaDollars)}
                 </td>
               </tr>
               <tr>
                 <td className="py-1.5 text-slate-600">State + Local Income Tax</td>
                 <td className="py-1.5 text-right text-rose-700">
-                  −{fmtUSD.format(result.stateLocDollars)}
+                  {fmtDeduction(result.stateLocDollars)}
                 </td>
               </tr>
               <tr className="bg-slate-50 font-bold">

@@ -52,7 +52,10 @@ export default function DecisionMatrix() {
   const [includeAutoGasReg, setIncludeAutoGasReg] = useState<boolean>(true);
   const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(true);
   const [cashDisplayMode, setCashDisplayMode] = useState<CashDisplayMode>('true_free');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedDrawer, setExpandedDrawer] = useState<{
+    id: string;
+    tab: 'cash' | 'score';
+  } | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [weights, setWeights] = useState<WeightMap>({ ...PRESETS.balanced });
   const [savedEduWeight, setSavedEduWeight] = useState<number>(10);
@@ -182,6 +185,12 @@ export default function DecisionMatrix() {
 
   return (
     <div className="max-w-[1080px] mx-auto space-y-3.5">
+      {/* Decision Matrix Header Subtitle */}
+      <p className="text-xs text-slate-500 text-center sm:text-left">
+        All 12 entries model full U.S. Census Metropolitan Statistical Areas (MSAs), not just
+        downtown city limits.
+      </p>
+
       {/* Top Scenario Toolbar */}
       <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2">
         <div
@@ -515,12 +524,28 @@ export default function DecisionMatrix() {
           {visible.map((m, idx) => {
             const selPos = validSelectedIds.indexOf(m.id);
             const isSel = selPos !== -1;
-            const isExpanded = expandedId === m.id;
+            const activeDrawerTab = expandedDrawer?.id === m.id ? expandedDrawer.tab : null;
             const wf = m.waterfall;
             const fmtMo = (v: number) => fmtUSD.format(v / 12);
             const fmtNeg = (v: number) => (v === 0 ? '$0' : `−${fmtUSD.format(Math.abs(v))}`);
             const fmtNegMo = (v: number) =>
               v === 0 ? '$0' : `−${fmtUSD.format(Math.abs(v) / 12)}`;
+
+            const rawPillarScores: Record<PillarKey, number> = {
+              money: m.moneyScore,
+              home: m.home,
+              weather: m.weather,
+              safety: m.safetyUsed,
+              foodmpc: m.foodmpc,
+              career: m.career,
+              edu: m.eduNorm,
+            };
+
+            const toggleDrawer = (tab: 'cash' | 'score') => {
+              setExpandedDrawer((prev) =>
+                prev && prev.id === m.id && prev.tab === tab ? null : { id: m.id, tab }
+              );
+            };
 
             return (
               <div
@@ -533,7 +558,7 @@ export default function DecisionMatrix() {
               >
                 <div
                   onClick={() => handleSelectMetro(m.id)}
-                  className="flex flex-col gap-1.5 sm:grid sm:grid-cols-[28px_215px_1fr_50px] sm:gap-2.5 sm:items-center px-2.5 py-2 sm:px-2 sm:py-1.5 cursor-pointer"
+                  className="flex flex-col gap-1.5 sm:grid sm:grid-cols-[28px_248px_1fr_50px] sm:gap-2.5 sm:items-center px-2.5 py-2 sm:px-2 sm:py-1.5 cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2 sm:contents">
                     <div className="flex items-center gap-2 sm:contents">
@@ -580,7 +605,10 @@ export default function DecisionMatrix() {
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-slate-500 tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <div className="text-[10.5px] text-slate-400 leading-tight">
+                          {m.subLabel}
+                        </div>
+                        <div className="text-xs text-slate-500 tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span>
                             <span className="font-semibold text-slate-700">
                               {fmtUSD.format(m.displayCash)}
@@ -593,12 +621,27 @@ export default function DecisionMatrix() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setExpandedId((prev) => (prev === m.id ? null : m.id));
+                              toggleDrawer('score');
                             }}
-                            className="text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer"
-                            aria-expanded={isExpanded}
+                            className={`text-[10.5px] font-semibold hover:underline cursor-pointer ${
+                              activeDrawerTab === 'score' ? 'text-blue-800 underline' : 'text-blue-600'
+                            }`}
+                            aria-expanded={activeDrawerTab === 'score'}
                           >
-                            {isExpanded ? 'Hide Cash-Flow ▲' : 'Cash-Flow Breakdown ▼'}
+                            {activeDrawerTab === 'score' ? 'Score ▲' : 'Score Breakdown ▼'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleDrawer('cash');
+                            }}
+                            className={`text-[10.5px] font-semibold hover:underline cursor-pointer ${
+                              activeDrawerTab === 'cash' ? 'text-blue-800 underline' : 'text-blue-600'
+                            }`}
+                            aria-expanded={activeDrawerTab === 'cash'}
+                          >
+                            {activeDrawerTab === 'cash' ? 'Cash-Flow ▲' : 'Cash-Flow ▼'}
                           </button>
                         </div>
                       </div>
@@ -627,8 +670,68 @@ export default function DecisionMatrix() {
                   </div>
                 </div>
 
+                {/* Expandable 1-Click Score Breakdown Drawer */}
+                {activeDrawerTab === 'score' && (
+                  <div
+                    className="px-3 pb-3 pt-2 border-t border-slate-200/80 bg-slate-50/80 rounded-b-xl sm:rounded-b-lg"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        {m.name} — Weighted Score Breakdown
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        {includeEdu ? '7 Active Pillars' : '6 Active Pillars (Edu off)'} · Total
+                        Weight 100%
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs tabular-nums">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-[10.5px] uppercase text-slate-500">
+                            <th className="py-1 text-left font-semibold">Pillar</th>
+                            <th className="py-1 text-right font-semibold">Pillar Score (0–100)</th>
+                            <th className="py-1 text-right font-semibold">Active Weight (%)</th>
+                            <th className="py-1 text-right font-semibold">Weighted Points</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200/60">
+                          {activeKeys.map((k) => (
+                            <tr key={k}>
+                              <td className="py-1 text-slate-800 font-medium">
+                                <span
+                                  className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle"
+                                  style={{ backgroundColor: PILLAR_COLORS[k] }}
+                                />
+                                {k === 'money' ? 'Post-Fixed Cash (Money)' : PILLAR_LABELS[k]}
+                              </td>
+                              <td className="py-1 text-right text-slate-700">
+                                {rawPillarScores[k].toFixed(1)}
+                              </td>
+                              <td className="py-1 text-right text-slate-600">
+                                {normWeights[k].toFixed(1)}%
+                              </td>
+                              <td className="py-1 text-right font-semibold text-slate-900">
+                                {m.parts[k].toFixed(1)}
+                              </td>
+                            </tr>
+                          ))}
+                          <tr className="bg-blue-50 font-extrabold text-blue-950">
+                            <td className="py-1.5 px-1 rounded-l">Total Score</td>
+                            <td className="py-1.5 text-right">—</td>
+                            <td className="py-1.5 text-right">100.0%</td>
+                            <td className="py-1.5 pr-1 text-right rounded-r">
+                              {m.total.toFixed(1)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
                 {/* Expandable 1-Click Cash-Flow Breakdown Waterfall */}
-                {isExpanded && (
+                {activeDrawerTab === 'cash' && (
                   <div
                     className="px-3 pb-3 pt-2 border-t border-slate-200/80 bg-slate-50/80 rounded-b-xl sm:rounded-b-lg"
                     onClick={(e) => e.stopPropagation()}
@@ -916,23 +1019,64 @@ export default function DecisionMatrix() {
             </table>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {activeKeys.map((k) => {
-              const d = cmpA.parts[k] - cmpB.parts[k];
-              const sign = d >= 0 ? '+' : '−';
-              return (
-                <span
-                  key={k}
-                  className="text-[11.5px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 tabular-nums"
-                >
-                  {PILLAR_LABELS[k]}:{' '}
-                  <span className={deltaClass(d, true)}>
-                    {sign}
-                    {Math.abs(d).toFixed(1)}
-                  </span>
-                </span>
-              );
-            })}
+          <div className="mt-3 pt-3 border-t border-slate-200">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                What Drives the Score Gap (Δ Pts: {cmpA.name} − {cmpB.name})
+              </h4>
+              <span className={`text-xs font-bold tabular-nums ${deltaClass(cmpA.total - cmpB.total, true)}`}>
+                Net {cmpA.total - cmpB.total >= 0 ? '+' : '−'}
+                {Math.abs(cmpA.total - cmpB.total).toFixed(1)} pts
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[10.5px] uppercase text-slate-500">
+                    <th className="py-1 text-left font-semibold">Pillar</th>
+                    <th className="py-1 text-right font-semibold">A Pts</th>
+                    <th className="py-1 text-right font-semibold">B Pts</th>
+                    <th className="py-1 text-right font-semibold">Δ Pts</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {[...activeKeys]
+                    .map((k) => ({
+                      key: k,
+                      aPts: cmpA.parts[k],
+                      bPts: cmpB.parts[k],
+                      delta: cmpA.parts[k] - cmpB.parts[k],
+                    }))
+                    .sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))
+                    .map(({ key, aPts, bPts, delta }) => (
+                      <tr key={key}>
+                        <td className="py-1 text-slate-800 font-medium">
+                          <span
+                            className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle"
+                            style={{ backgroundColor: PILLAR_COLORS[key] }}
+                          />
+                          {key === 'money' ? 'Post-Fixed Cash (Money)' : PILLAR_LABELS[key]}
+                        </td>
+                        <td className="py-1 text-right text-slate-600">{aPts.toFixed(1)}</td>
+                        <td className="py-1 text-right text-slate-600">{bPts.toFixed(1)}</td>
+                        <td className={`py-1 text-right ${deltaClass(delta, true)}`}>
+                          {delta >= 0 ? '+' : '−'}
+                          {Math.abs(delta).toFixed(1)}
+                        </td>
+                      </tr>
+                    ))}
+                  <tr className="bg-slate-50 font-bold text-slate-900">
+                    <td className="py-1.5">Total Weighted Score</td>
+                    <td className="py-1.5 text-right">{cmpA.total.toFixed(1)}</td>
+                    <td className="py-1.5 text-right">{cmpB.total.toFixed(1)}</td>
+                    <td className={`py-1.5 text-right ${deltaClass(cmpA.total - cmpB.total, true)}`}>
+                      {cmpA.total - cmpB.total >= 0 ? '+' : '−'}
+                      {Math.abs(cmpA.total - cmpB.total).toFixed(1)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

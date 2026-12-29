@@ -16,7 +16,6 @@ import {
 } from '../lib/dfwTax';
 
 const DEFAULT_CENTER: [number, number] = [32.95, -96.96];
-const DEFAULT_ZOOM = 9.25;
 const PRICE_PRESETS = [450000, 600000, 750000, 900000] as const;
 const COUNTY_FILTERS: Array<{ county: DfwCountyFilter; label: string }> = [
   { county: 'All', label: 'All (23)' },
@@ -111,8 +110,8 @@ export default function DfwTaxMap() {
 
     const map = L.map(mapContainerRef.current, {
       center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-      zoomSnap: 0.25,
+      zoom: 9,
+      zoomSnap: 1,
       zoomControl: true,
       scrollWheelZoom: true,
     });
@@ -585,7 +584,7 @@ export default function DfwTaxMap() {
                 2026 Base Stack (before City &amp; ISD)
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
                 <div className="font-bold text-emerald-900">Denton County</div>
                 <div className="text-lg font-extrabold text-emerald-700 tabular-nums mt-0.5">

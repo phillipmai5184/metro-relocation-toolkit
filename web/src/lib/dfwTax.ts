@@ -2,7 +2,16 @@ import dfwTaxRaw from '@data/dfw_tax_rates_2026.json';
 import type { DfwCityRaw, DfwTaxRatesDataset } from './types';
 
 export const DFW_TAX_DATA = dfwTaxRaw as DfwTaxRatesDataset;
-export const DFW_CITIES: DfwCityRaw[] = DFW_TAX_DATA.cities;
+
+// UI-only label offset overrides to prevent pill overlap at default zoom
+const UI_LABEL_OFFSETS: Record<string, [number, number]> = {
+  grand_prairie: [24, 14],
+  arlington: [-26, -6],
+};
+
+export const DFW_CITIES: DfwCityRaw[] = DFW_TAX_DATA.cities.map((c) =>
+  UI_LABEL_OFFSETS[c.id] ? { ...c, labelOffset: UI_LABEL_OFFSETS[c.id] } : c
+);
 
 export type DfwMetricMode = 'effective' | 'nominal' | 'annual';
 export type DfwCountyFilter = 'All' | 'Collin' | 'Denton' | 'Dallas' | 'Tarrant';

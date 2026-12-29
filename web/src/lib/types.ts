@@ -120,6 +120,7 @@ export interface DecisionMetroModel {
   id: string;
   engineRow: number;
   name: string;
+  subLabel: string;
   fullName: string;
   st: string;
   isd: string;

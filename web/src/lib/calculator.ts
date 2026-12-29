@@ -59,19 +59,19 @@ export const ALL_PILLAR_KEYS: readonly PillarKey[] = [
   'edu',
 ];
 
-const SHORT_METRO_META: Record<number, { id: string; name: string; isd: string }> = {
-  13: { id: 'dfw', name: 'Dallas-Fort Worth', isd: 'Frisco ISD' },
-  6:  { id: 'aus', name: 'Austin', isd: 'Round Rock ISD' },
-  32: { id: 'ral', name: 'Raleigh-Cary', isd: 'Wake County' },
-  9:  { id: 'clt', name: 'Charlotte', isd: 'Union County' },
-  37: { id: 'sat', name: 'San Antonio', isd: 'Boerne ISD' },
-  16: { id: 'hou', name: 'Houston', isd: 'Katy ISD' },
-  35: { id: 'sac', name: 'Sacramento', isd: 'Folsom-Cordova' },
-  38: { id: 'sd',  name: 'San Diego', isd: 'Poway USD' },
-  21: { id: 'la',  name: 'Los Angeles', isd: 'Irvine USD' },
-  39: { id: 'sf',  name: 'San Francisco', isd: 'San Ramon Valley' },
-  34: { id: 'riv', name: 'Riverside-IE', isd: 'Temecula Valley' },
-  40: { id: 'sj',  name: 'San Jose', isd: 'Cupertino / FUHSD' },
+const SHORT_METRO_META: Record<number, { id: string; name: string; subLabel: string; isd: string }> = {
+  13: { id: 'dfw', name: 'DFW Metro', subLabel: 'Dallas–Fort Worth–Arlington', isd: 'Frisco ISD' },
+  6:  { id: 'aus', name: 'Austin Metro', subLabel: 'Austin–Round Rock', isd: 'Round Rock ISD' },
+  32: { id: 'ral', name: 'Raleigh–Durham Metro', subLabel: 'Raleigh–Cary', isd: 'Wake County' },
+  9:  { id: 'clt', name: 'Charlotte Metro', subLabel: 'Charlotte–Concord', isd: 'Union County' },
+  37: { id: 'sat', name: 'San Antonio Metro', subLabel: 'San Antonio–New Braunfels', isd: 'Boerne ISD' },
+  16: { id: 'hou', name: 'Houston Metro', subLabel: 'Houston–The Woodlands', isd: 'Katy ISD' },
+  35: { id: 'sac', name: 'Sacramento Metro', subLabel: 'Sacramento–Roseville', isd: 'Folsom-Cordova' },
+  38: { id: 'sd',  name: 'San Diego Metro', subLabel: 'San Diego–Carlsbad', isd: 'Poway USD' },
+  21: { id: 'la',  name: 'LA / Orange County Metro', subLabel: 'Los Angeles–Anaheim', isd: 'Irvine USD' },
+  39: { id: 'sf',  name: 'SF Bay Area Metro', subLabel: 'San Francisco–Oakland', isd: 'San Ramon Valley' },
+  34: { id: 'riv', name: 'Inland Empire Metro', subLabel: 'Riverside–San Bernardino', isd: 'Temecula Valley' },
+  40: { id: 'sj',  name: 'San Jose Metro', subLabel: 'Silicon Valley', isd: 'Cupertino / FUHSD' },
 };
 
 export const fmtUSD = new Intl.NumberFormat('en-US', {
@@ -419,6 +419,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
     const meta = SHORT_METRO_META[dm.engine_row] ?? {
       id: dm.metro_area.toLowerCase().slice(0, 3),
       name: dm.metro_area,
+      subLabel: dm.metro_area,
       isd: dm.flagship_suburb,
     };
 
@@ -487,6 +488,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       id: meta.id,
       engineRow: dm.engine_row,
       name: meta.name,
+      subLabel: meta.subLabel,
       fullName: dm.metro_area,
       st: dm.state,
       isd: meta.isd,
