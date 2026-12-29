@@ -187,8 +187,7 @@ export default function DecisionMatrix() {
     <div className="max-w-[1080px] mx-auto space-y-3.5">
       {/* Decision Matrix Header Subtitle */}
       <p className="text-xs text-slate-500 text-center sm:text-left">
-        All 12 entries model full U.S. Census Metropolitan Statistical Areas (MSAs), not just
-        downtown city limits.
+        All 12 entries model full U.S. Census Metropolitan Statistical Areas (MSAs)
       </p>
 
       {/* Top Scenario Toolbar */}
@@ -209,11 +208,10 @@ export default function DecisionMatrix() {
               key={val}
               type="button"
               onClick={() => setActiveMode(val)}
-              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-[11px] sm:text-xs text-center transition cursor-pointer ${
-                activeMode === val
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-[11px] sm:text-xs text-center transition cursor-pointer ${activeMode === val
                   ? 'bg-white text-blue-600 font-semibold shadow-sm'
                   : 'text-slate-600 font-medium hover:text-slate-900'
-              }`}
+                }`}
             >
               {label}
             </button>
@@ -236,11 +234,10 @@ export default function DecisionMatrix() {
                 key={val}
                 type="button"
                 onClick={() => setActiveFiling(val)}
-                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${
-                  activeFiling === val
+                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${activeFiling === val
                     ? 'bg-white text-blue-600 font-semibold shadow-sm'
                     : 'text-slate-600 font-medium hover:text-slate-900'
-                }`}
+                  }`}
               >
                 {label}
               </button>
@@ -257,11 +254,10 @@ export default function DecisionMatrix() {
                 key={lim}
                 type="button"
                 onClick={() => setShowLimit(lim)}
-                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${
-                  showLimit === lim
+                className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${showLimit === lim
                     ? 'bg-white text-blue-600 font-semibold shadow-sm'
                     : 'text-slate-600 font-medium hover:text-slate-900'
-                }`}
+                  }`}
               >
                 {lim === 5 ? 'Top 5' : 'All 12'}
               </button>
@@ -279,11 +275,10 @@ export default function DecisionMatrix() {
               key={k}
               type="button"
               onClick={() => setActiveKids(k)}
-              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${
-                activeKids === k
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${activeKids === k
                   ? 'bg-white text-blue-600 font-semibold shadow-sm'
                   : 'text-slate-600 font-medium hover:text-slate-900'
-              }`}
+                }`}
             >
               {k} {k === 1 ? 'Kid' : 'Kids'}
             </button>
@@ -306,11 +301,10 @@ export default function DecisionMatrix() {
             key={preset}
             type="button"
             onClick={() => handlePresetClick(preset)}
-            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-              activePreset === preset
+            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${activePreset === preset
                 ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
                 : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-            }`}
+              }`}
           >
             {label}
           </button>
@@ -319,11 +313,10 @@ export default function DecisionMatrix() {
         <button
           type="button"
           onClick={() => setUseNewBuyerTax((v) => !v)}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-            useNewBuyerTax
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${useNewBuyerTax
               ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-          }`}
+            }`}
         >
           New-Buyer Prop Tax (2026)
         </button>
@@ -331,11 +324,10 @@ export default function DecisionMatrix() {
         <button
           type="button"
           onClick={() => setUseSuburbSafety((v) => !v)}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-            useSuburbSafety
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${useSuburbSafety
               ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-          }`}
+            }`}
         >
           Flagship Suburbs Safety (All 12)
         </button>
@@ -343,11 +335,10 @@ export default function DecisionMatrix() {
         <button
           type="button"
           onClick={() => setIncludeNC((v) => !v)}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-            includeNC
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeNC
               ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-          }`}
+            }`}
         >
           Include NC (Raleigh &amp; Charlotte)
         </button>
@@ -355,11 +346,10 @@ export default function DecisionMatrix() {
         <button
           type="button"
           onClick={handleToggleEdu}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-            includeEdu
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeEdu
               ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-          }`}
+            }`}
         >
           Include Education (Abs 0–100)
         </button>
@@ -367,11 +357,10 @@ export default function DecisionMatrix() {
         <button
           type="button"
           onClick={() => setIncludeAutoGasReg((v) => !v)}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-            includeAutoGasReg
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeAutoGasReg
               ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-          }`}
+            }`}
         >
           Auto, Gas &amp; Reg ({activeMode === 'dual' ? '2 cars' : '1 car'})
         </button>
@@ -379,11 +368,10 @@ export default function DecisionMatrix() {
         <button
           type="button"
           onClick={() => setIncludeMaintReserve((v) => !v)}
-          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-            includeMaintReserve
+          className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeMaintReserve
               ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
               : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-          }`}
+            }`}
         >
           1% Maint Reserve (Structure)
         </button>
@@ -406,11 +394,10 @@ export default function DecisionMatrix() {
               key={mode}
               type="button"
               onClick={() => setCashDisplayMode(mode)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
-                cashDisplayMode === mode
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${cashDisplayMode === mode
                   ? 'bg-white text-blue-600 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
-              }`}
+                }`}
             >
               {label}
             </button>
@@ -550,11 +537,10 @@ export default function DecisionMatrix() {
             return (
               <div
                 key={m.id}
-                className={`rounded-xl sm:rounded-lg border transition ${
-                  isSel
+                className={`rounded-xl sm:rounded-lg border transition ${isSel
                     ? 'bg-blue-50/80 border-blue-400/70'
                     : 'border-slate-100 sm:border-transparent hover:bg-slate-100/70'
-                }`}
+                  }`}
               >
                 <div
                   onClick={() => handleSelectMetro(m.id)}
@@ -563,9 +549,8 @@ export default function DecisionMatrix() {
                   <div className="flex items-center justify-between gap-2 sm:contents">
                     <div className="flex items-center gap-2 sm:contents">
                       <div
-                        className={`text-xs text-center tabular-nums min-w-[24px] ${
-                          idx === 0 ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
-                        }`}
+                        className={`text-xs text-center tabular-nums min-w-[24px] ${idx === 0 ? 'text-blue-600 font-bold' : 'text-slate-500 font-medium'
+                          }`}
                       >
                         #{idx + 1}
                       </div>
@@ -623,9 +608,8 @@ export default function DecisionMatrix() {
                               e.stopPropagation();
                               toggleDrawer('score');
                             }}
-                            className={`text-[10.5px] font-semibold hover:underline cursor-pointer ${
-                              activeDrawerTab === 'score' ? 'text-blue-800 underline' : 'text-blue-600'
-                            }`}
+                            className={`text-[10.5px] font-semibold hover:underline cursor-pointer ${activeDrawerTab === 'score' ? 'text-blue-800 underline' : 'text-blue-600'
+                              }`}
                             aria-expanded={activeDrawerTab === 'score'}
                           >
                             {activeDrawerTab === 'score' ? 'Score ▲' : 'Score Breakdown ▼'}
@@ -636,9 +620,8 @@ export default function DecisionMatrix() {
                               e.stopPropagation();
                               toggleDrawer('cash');
                             }}
-                            className={`text-[10.5px] font-semibold hover:underline cursor-pointer ${
-                              activeDrawerTab === 'cash' ? 'text-blue-800 underline' : 'text-blue-600'
-                            }`}
+                            className={`text-[10.5px] font-semibold hover:underline cursor-pointer ${activeDrawerTab === 'cash' ? 'text-blue-800 underline' : 'text-blue-600'
+                              }`}
                             aria-expanded={activeDrawerTab === 'cash'}
                           >
                             {activeDrawerTab === 'cash' ? 'Cash-Flow ▲' : 'Cash-Flow ▼'}
