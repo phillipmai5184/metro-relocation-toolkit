@@ -1230,25 +1230,25 @@ export default function DecisionMatrix({
                     ],
                     [
                       useSuburbSafety
-                        ? 'Flagship Suburb Crime/100k'
-                        : 'Principal City Crime/100k',
+                        ? 'Flagship Suburb Safety (50% Violent / 50% Property)'
+                        : 'MSA Safety (25% Violent / 25% Homicide / 50% Property)',
                       useSuburbSafety
-                        ? `${cmpA.suburbName} (${cmpA.suburbCrime})`
-                        : `${cmpA.cityCrime}`,
+                        ? `${cmpA.suburbName} (${cmpA.safetySuburb.toFixed(1)} · V ${cmpA.suburbCrime.toFixed(1)} / P ${Math.round(cmpA.suburbProperty)})`
+                        : `${cmpA.safety.toFixed(1)} · V ${cmpA.cityCrime.toFixed(1)} / H ${cmpA.cityHomicide.toFixed(1)} / P ${Math.round(cmpA.cityProperty)}`,
                       useSuburbSafety
-                        ? `${cmpB.suburbName} (${cmpB.suburbCrime})`
-                        : `${cmpB.cityCrime}`,
+                        ? `${cmpB.suburbName} (${cmpB.safetySuburb.toFixed(1)} · V ${cmpB.suburbCrime.toFixed(1)} / P ${Math.round(cmpB.suburbProperty)})`
+                        : `${cmpB.safety.toFixed(1)} · V ${cmpB.cityCrime.toFixed(1)} / H ${cmpB.cityHomicide.toFixed(1)} / P ${Math.round(cmpB.cityProperty)}`,
                       (() => {
                         const diff = useSuburbSafety
-                          ? cmpA.suburbCrime - cmpB.suburbCrime
-                          : cmpA.cityCrime - cmpB.cityCrime;
-                        return `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}`;
+                          ? cmpA.safetySuburb - cmpB.safetySuburb
+                          : cmpA.safety - cmpB.safety;
+                        return `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)} pts`;
                       })(),
                       deltaClass(
                         useSuburbSafety
-                          ? cmpA.suburbCrime - cmpB.suburbCrime
-                          : cmpA.cityCrime - cmpB.cityCrime,
-                        false
+                          ? cmpA.safetySuburb - cmpB.safetySuburb
+                          : cmpA.safety - cmpB.safety,
+                        true
                       ),
                     ],
                     [

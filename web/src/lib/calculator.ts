@@ -260,12 +260,26 @@ export function calcHomeValueScore(pricePerSqFt: number): number {
   return Math.max(10, Math.min(98, Math.round(100 * (1 - (pricePerSqFt - 150) / 1050) * 10) / 10));
 }
 
-export function calcCitySafetyScore(cityCrimePer100k: number): number {
-  return Math.max(10, Math.min(95, Math.round((100 - (cityCrimePer100k - 180) / 10) * 10) / 10));
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+export function calcCitySafetyScore(
+  msaViolentPer100k: number,
+  msaHomicidePer100k: number,
+  msaPropertyPer100k: number
+): number {
+  const sViolent = clamp(95 - (msaViolentPer100k - 180) * (85 / 320), 10, 95);
+  const sHomicide = clamp(95 - (msaHomicidePer100k - 1.0) * (85 / 7.0), 10, 95);
+  const sProperty = clamp(95 - (msaPropertyPer100k - 900) * (85 / 1700), 10, 95);
+  return Math.round((0.25 * sViolent + 0.25 * sHomicide + 0.50 * sProperty) * 10) / 10;
 }
 
-export function calcSuburbSafetyScore(suburbCrimePer100k: number): number {
-  return Math.max(10, Math.min(99, Math.round((100 - (suburbCrimePer100k - 50) / 10) * 10) / 10));
+export function calcSuburbSafetyScore(
+  suburbViolentPer100k: number,
+  suburbPropertyPer100k: number
+): number {
+  const sViolent = clamp(99 - (suburbViolentPer100k - 35) * (89 / 250), 10, 99);
+  const sProperty = clamp(99 - (suburbPropertyPer100k - 350) * (89 / 2500), 10, 99);
+  return Math.round((0.50 * sViolent + 0.50 * sProperty) * 10) / 10;
 }
 
 export function calcFoodMpcScore(foodie: number, permits1k: number): number {
@@ -495,7 +509,10 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       isd: meta.isd,
       suburbName: dm.flagship_suburb,
       cityCrime: dm.fbi_violent_crime_per_100k,
+      cityHomicide: dm.fbi_homicide_per_100k,
+      cityProperty: dm.fbi_property_crime_per_100k,
       suburbCrime: dm.suburb_fbi_crime_per_100k,
+      suburbProperty: dm.suburb_fbi_property_crime_per_100k,
       clin: eng.Inc_Clin,
       homePrice: eng.HomePrice,
       pitiNB,
@@ -528,8 +545,15 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       autoGasRegAnnualByMode,
       home: calcHomeValueScore(dm.median_price_per_sqft),
       weather: dm.camelot_climate_idx,
-      safety: calcCitySafetyScore(dm.fbi_violent_crime_per_100k),
-      safetySuburb: calcSuburbSafetyScore(dm.suburb_fbi_crime_per_100k),
+      safety: calcCitySafetyScore(
+        dm.fbi_violent_crime_per_100k,
+        dm.fbi_homicide_per_100k,
+        dm.fbi_property_crime_per_100k
+      ),
+      safetySuburb: calcSuburbSafetyScore(
+        dm.suburb_fbi_crime_per_100k,
+        dm.suburb_fbi_property_crime_per_100k
+      ),
       foodie: dm.wallethub_foodie_score,
       permits: dm.census_new_permits_per_1k,
       jobs: dm.bls_swe_jobs,

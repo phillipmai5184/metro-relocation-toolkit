@@ -94,6 +94,8 @@ export interface DecisionMatrixRow {
   median_price_per_sqft: number;
   camelot_climate_idx: number;
   fbi_violent_crime_per_100k: number;
+  fbi_homicide_per_100k: number;
+  fbi_property_crime_per_100k: number;
   wallethub_foodie_score: number;
   census_new_permits_per_1k: number;
   bls_swe_jobs: number;
@@ -116,6 +118,7 @@ export interface DecisionMatrixRow {
   trade_off_note: string;
   flagship_suburb: string;
   suburb_fbi_crime_per_100k: number;
+  suburb_fbi_property_crime_per_100k: number;
   in_state_flagship_tuition_fees?: number;
 }
 
@@ -145,7 +148,10 @@ export interface DecisionMetroModel {
   isd: string;
   suburbName: string;
   cityCrime: number;
+  cityHomicide: number;
+  cityProperty: number;
   suburbCrime: number;
+  suburbProperty: number;
   clin: number;
   homePrice: number;
   pitiNB: number;

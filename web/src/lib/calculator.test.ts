@@ -300,6 +300,16 @@ describe('TypeScript vs legacy/relocation_decision_matrix.html parity', () => {
       expect(m40.eduNorm).toBe(m12.eduNorm);
       expect(m40.parts).toEqual(m12.parts);
     }
+
+    // Verify zero NaN/Infinity across all 40 metros in both safety modes
+    for (const useSuburbSafety of [false, true]) {
+      const all = scoreDecisionMetros({ ...baseOpts, metros: ALL_DECISION_METROS, useSuburbSafety });
+      for (const m of all) {
+        expect(Number.isFinite(m.safety), `${m.id} safety=${m.safety}`).toBe(true);
+        expect(Number.isFinite(m.safetySuburb), `${m.id} safetySuburb=${m.safetySuburb}`).toBe(true);
+        expect(Number.isFinite(m.total), `${m.id} total=${m.total}`).toBe(true);
+      }
+    }
   });
 });
 
