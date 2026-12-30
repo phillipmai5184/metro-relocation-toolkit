@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { METROS_40_DATA, fmtSignedUSD, fmtUSD } from '../lib/calculator';
+import { type StressShareState, parseStressFromUrl } from '../lib/urlState';
 import {
   getMetroByEngineRow,
   runStressTest,
@@ -83,28 +84,58 @@ function StatusBadge({
   );
 }
 
-export default function CashFlowStressTest() {
-  const initialMetro = getMetroByEngineRow(DEFAULT_DFW_ROW);
+export default function CashFlowStressTest({
+  onShareStateChange,
+}: {
+  onShareStateChange?: (state: StressShareState) => void;
+} = {}) {
+  const [urlPatch] = useState(() => parseStressFromUrl(window.location.search));
+  const initialMetro = useMemo(() => {
+    if (urlPatch.metroFips) {
+      const found = METROS_40_DATA.metros.find((m) => m.GeoFIPS === urlPatch.metroFips);
+      if (found) return found;
+    }
+    return getMetroByEngineRow(DEFAULT_DFW_ROW);
+  }, [urlPatch.metroFips]);
 
-  const [engineRow, setEngineRow] = useState<number>(DEFAULT_DFW_ROW);
+  const [engineRow, setEngineRow] = useState<number>(initialMetro.engine_row);
   const [earnerMode, setEarnerMode] = useState<EarnerMode>('dual');
   const [salary1, setSalary1] = useState<number>(initialMetro.Inc_SWE);
   const [salary2, setSalary2] = useState<number>(initialMetro.Inc_Clin);
   const [filing, setFiling] = useState<FilingStatus>('mfj');
   const [kids, setKids] = useState<KidsCount>(0);
   const [sahmZeroDaycare, setSahmZeroDaycare] = useState<boolean>(true);
-  const [homePrice, setHomePrice] = useState<number>(initialMetro.HomePrice);
-  const [downPaymentPct, setDownPaymentPct] = useState<number>(0.2);
-  const [mortgageRate, setMortgageRate] = useState<number>(0.0641);
+  const [homePrice, setHomePrice] = useState<number>(urlPatch.homePrice ?? initialMetro.HomePrice);
+  const [downPaymentPct, setDownPaymentPct] = useState<number>(urlPatch.downPaymentPct ?? 0.2);
+  const [mortgageRate, setMortgageRate] = useState<number>(urlPatch.mortgageRate ?? 0.0641);
   const [useNewBuyerTax, setUseNewBuyerTax] = useState<boolean>(true);
-  const [monthlyHoa, setMonthlyHoa] = useState<number>(0);
-  const [mudPidRatePct, setMudPidRatePct] = useState<number>(0);
+  const [monthlyHoa, setMonthlyHoa] = useState<number>(urlPatch.monthlyHoa ?? 0);
+  const [mudPidRatePct, setMudPidRatePct] = useState<number>(urlPatch.mudPidRatePct ?? 0);
   const [commuteDays, setCommuteDays] = useState<number>(5);
   const [includeAutoGas, setIncludeAutoGas] = useState<boolean>(true);
   const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(true);
   const [showDistrictInfo, setShowDistrictInfo] = useState<boolean>(false);
 
   const selectedMetro = useMemo(() => getMetroByEngineRow(engineRow), [engineRow]);
+
+  useEffect(() => {
+    onShareStateChange?.({
+      metroFips: selectedMetro.GeoFIPS,
+      homePrice,
+      downPaymentPct,
+      mortgageRate,
+      monthlyHoa,
+      mudPidRatePct,
+    });
+  }, [
+    selectedMetro.GeoFIPS,
+    homePrice,
+    downPaymentPct,
+    mortgageRate,
+    monthlyHoa,
+    mudPidRatePct,
+    onShareStateChange,
+  ]);
 
   const handleMetroChange = (newRow: number) => {
     const m = getMetroByEngineRow(newRow);

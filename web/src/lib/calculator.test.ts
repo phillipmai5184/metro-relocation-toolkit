@@ -23,6 +23,19 @@ import {
   getColorForRate,
 } from './dfwTax';
 import { calcCustomFica2026, getMetroByEngineRow, runStressTest } from './stressTest';
+import {
+  DEFAULT_MATRIX_STATE,
+  MATRIX_STORAGE_KEY,
+  PRESETS_STORAGE_KEY,
+  buildShareUrl,
+  hydrateMatrixState,
+  loadSavedPresets,
+  parseMatrixFromUrl,
+  parseStressFromUrl,
+  parseTabFromSearch,
+  saveCustomPresets,
+  saveMatrixToStorage,
+} from './urlState';
 import type { CareerMode, FilingStatus } from './types';
 
 interface LegacyMetro {
@@ -468,5 +481,117 @@ describe('Custom Cash-Flow & Builder Buydown Stress-Tester', () => {
     const soloHigh = calcCustomFica2026(250000, 0, 'solo', 'single');
     const expectedSolo = 0.062 * 184500 + 0.0145 * 250000 + 0.009 * 50000;
     expect(soloHigh).toBeCloseTo(expectedSolo, 2);
+  });
+});
+
+describe('URL query sync and localStorage persistence', () => {
+  it('round-trips full share URL across tab, Decision Matrix, and Stress-Tester params', () => {
+    const urlStr = buildShareUrl('https://example.com/toolkit/', {
+      tab: 'stress',
+      matrix: {
+        ...DEFAULT_MATRIX_STATE,
+        metroScope: 'all40',
+        regionFilter: 'West',
+        activeMode: 'swe',
+        activeFiling: 'single',
+        activeKids: 2,
+        useSuburbSafety: true,
+        includeEdu: false,
+        cashDisplayMode: 'post_fixed',
+        weights: { money: 40, home: 15, weather: 15, safety: 10, foodmpc: 10, career: 10, edu: 0 },
+        selectedFips: ['19100', '12420'],
+      },
+      stress: {
+        metroFips: '41740',
+        homePrice: 850000,
+        downPaymentPct: 0.25,
+        mortgageRate: 0.0575,
+        monthlyHoa: 250,
+        mudPidRatePct: 0.65,
+      },
+    });
+
+    const search = new URL(urlStr).search;
+    expect(parseTabFromSearch(search)).toBe('stress');
+
+    const m = parseMatrixFromUrl(search);
+    expect(m.metroScope).toBe('all40');
+    expect(m.regionFilter).toBe('West');
+    expect(m.activeMode).toBe('swe');
+    expect(m.activeFiling).toBe('single');
+    expect(m.activeKids).toBe(2);
+    expect(m.useSuburbSafety).toBe(true);
+    expect(m.includeEdu).toBe(false);
+    expect(m.cashDisplayMode).toBe('post_fixed');
+    expect(m.weights).toEqual({
+      money: 40,
+      home: 15,
+      weather: 15,
+      safety: 10,
+      foodmpc: 10,
+      career: 10,
+      edu: 0,
+    });
+    expect(m.selectedFips).toEqual(['19100', '12420']);
+
+    const s = parseStressFromUrl(search);
+    expect(s.metroFips).toBe('41740');
+    expect(s.homePrice).toBe(850000);
+    expect(s.downPaymentPct).toBeCloseTo(0.25, 4);
+    expect(s.mortgageRate).toBeCloseTo(0.0575, 4);
+    expect(s.monthlyHoa).toBe(250);
+    expect(s.mudPidRatePct).toBeCloseTo(0.65, 2);
+  });
+
+  it('hydrates with priority URL params -> localStorage -> defaults without overwriting presets', () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+      },
+    };
+    try {
+      saveCustomPresets([
+        {
+          id: 'c1',
+          name: 'My Preset',
+          weights: { money: 50, home: 10, weather: 10, safety: 10, foodmpc: 5, career: 10, edu: 5 },
+        },
+      ]);
+      saveMatrixToStorage({
+        ...DEFAULT_MATRIX_STATE,
+        metroScope: 'all40',
+        activeKids: 3,
+        weights: { money: 45, home: 20, weather: 5, safety: 5, foodmpc: 5, career: 10, edu: 10 },
+      });
+
+      // LocalStorage wins over defaults when URL has no params
+      const fromLs = hydrateMatrixState('');
+      expect(fromLs.metroScope).toBe('all40');
+      expect(fromLs.activeKids).toBe(3);
+      expect(fromLs.weights.money).toBe(45);
+
+      // URL wins over localStorage for provided params while preserving untouched fields & presets
+      const fromUrl = hydrateMatrixState('?view=target12&w=20,10,25,10,20,5,10&kids=1');
+      expect(fromUrl.metroScope).toBe('target12');
+      expect(fromUrl.activeKids).toBe(1);
+      expect(fromUrl.weights.weather).toBe(25);
+
+      // Custom presets untouched
+      expect(loadSavedPresets()).toHaveLength(1);
+      expect(loadSavedPresets()[0].name).toBe('My Preset');
+      expect(store.has(MATRIX_STORAGE_KEY)).toBe(true);
+      expect(store.has(PRESETS_STORAGE_KEY)).toBe(true);
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window: unknown }).window = prevWindow;
+      }
+    }
   });
 });

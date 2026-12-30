@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALL_DECISION_METROS,
   ALL_PILLAR_KEYS,
@@ -11,6 +11,18 @@ import {
   scoreDecisionMetros,
   setCoupledWeight,
 } from '../lib/calculator';
+import {
+  BUILTIN_SLIDER_PRESETS,
+  DEFAULT_MATRIX_STATE,
+  type MatrixPersistState,
+  type SavedWeightPreset,
+  hasMatrixUrlParams,
+  hydrateMatrixState,
+  loadSavedPresets,
+  saveCustomPresets,
+  saveMatrixToStorage,
+  weightsMatch,
+} from '../lib/urlState';
 import type {
   CareerMode,
   CashDisplayMode,
@@ -45,28 +57,47 @@ const SLIDER_META: Array<{ key: PillarKey; label: string }> = [
   { key: 'edu', label: 'Education (Abs 0–100)' },
 ];
 
-export default function DecisionMatrix() {
-  const [metroScope, setMetroScope] = useState<MetroScope>('target12');
-  const [regionFilter, setRegionFilter] = useState<RegionFilter>('All');
-  const [activeMode, setActiveMode] = useState<CareerMode>('dual');
-  const [activeFiling, setActiveFiling] = useState<FilingStatus>('mfj');
-  const [activeKids, setActiveKids] = useState<KidsCount>(0);
+export default function DecisionMatrix({
+  onShareStateChange,
+}: {
+  onShareStateChange?: (state: MatrixPersistState) => void;
+} = {}) {
+  const [initial] = useState<MatrixPersistState>(() =>
+    hydrateMatrixState(window.location.search)
+  );
+  const hadUrlParamsRef = useRef<boolean>(hasMatrixUrlParams(window.location.search));
+  const isFirstPersistRef = useRef<boolean>(true);
+
+  const [metroScope, setMetroScope] = useState<MetroScope>(initial.metroScope);
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>(initial.regionFilter);
+  const [activeMode, setActiveMode] = useState<CareerMode>(initial.activeMode);
+  const [activeFiling, setActiveFiling] = useState<FilingStatus>(initial.activeFiling);
+  const [activeKids, setActiveKids] = useState<KidsCount>(initial.activeKids);
   const [showAll, setShowAll] = useState<boolean>(false);
-  const [activePreset, setActivePreset] = useState<PresetKey | null>('balanced');
-  const [useNewBuyerTax, setUseNewBuyerTax] = useState<boolean>(true);
-  const [useSuburbSafety, setUseSuburbSafety] = useState<boolean>(false);
-  const [includeNC, setIncludeNC] = useState<boolean>(true);
-  const [includeEdu, setIncludeEdu] = useState<boolean>(true);
-  const [includeAutoGasReg, setIncludeAutoGasReg] = useState<boolean>(true);
-  const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(true);
-  const [cashDisplayMode, setCashDisplayMode] = useState<CashDisplayMode>('true_free');
+  const [activePreset, setActivePreset] = useState<PresetKey | null>(null);
+  const [useNewBuyerTax, setUseNewBuyerTax] = useState<boolean>(initial.useNewBuyerTax);
+  const [useSuburbSafety, setUseSuburbSafety] = useState<boolean>(initial.useSuburbSafety);
+  const [includeNC, setIncludeNC] = useState<boolean>(initial.includeNC);
+  const [includeEdu, setIncludeEdu] = useState<boolean>(initial.includeEdu);
+  const [includeAutoGasReg, setIncludeAutoGasReg] = useState<boolean>(initial.includeAutoGasReg);
+  const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(
+    initial.includeMaintReserve
+  );
+  const [cashDisplayMode, setCashDisplayMode] = useState<CashDisplayMode>(initial.cashDisplayMode);
   const [expandedDrawer, setExpandedDrawer] = useState<{
     id: string;
     tab: 'cash' | 'score';
   } | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [weights, setWeights] = useState<WeightMap>({ ...PRESETS.balanced });
-  const [savedEduWeight, setSavedEduWeight] = useState<number>(10);
+  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
+    initial.selectedFips
+      .map((fips) => ALL_DECISION_METROS.find((m) => m.geoFips === fips)?.id)
+      .filter((id): id is string => Boolean(id))
+  );
+  const [weights, setWeights] = useState<WeightMap>(() => ({ ...initial.weights }));
+  const [savedEduWeight, setSavedEduWeight] = useState<number>(
+    initial.weights.edu > 0 ? initial.weights.edu : 10
+  );
+  const [customPresets, setCustomPresets] = useState<SavedWeightPreset[]>(() => loadSavedPresets());
 
   const cashModeLabel = cashDisplayMode === 'true_free' ? 'True Free Cash' : 'Post-Fixed Cash';
 
@@ -126,6 +157,94 @@ export default function DecisionMatrix() {
     () => selectedIds.filter((id) => scored.some((m) => m.id === id)),
     [selectedIds, scored]
   );
+
+  const selectedFips = useMemo(
+    () =>
+      validSelectedIds
+        .map((id) => ALL_DECISION_METROS.find((m) => m.id === id)?.geoFips)
+        .filter((f): f is string => Boolean(f)),
+    [validSelectedIds]
+  );
+
+  // Sync live state to parent for Copy Share Link & auto-save to localStorage
+  useEffect(() => {
+    const snapshot: MatrixPersistState = {
+      metroScope,
+      regionFilter,
+      activeMode,
+      activeFiling,
+      activeKids,
+      useNewBuyerTax,
+      useSuburbSafety,
+      includeNC,
+      includeEdu,
+      includeAutoGasReg,
+      includeMaintReserve,
+      cashDisplayMode,
+      weights: normWeights,
+      selectedFips,
+    };
+    onShareStateChange?.(snapshot);
+    if (isFirstPersistRef.current) {
+      isFirstPersistRef.current = false;
+      if (hadUrlParamsRef.current) return;
+    }
+    saveMatrixToStorage(snapshot);
+  }, [
+    metroScope,
+    regionFilter,
+    activeMode,
+    activeFiling,
+    activeKids,
+    useNewBuyerTax,
+    useSuburbSafety,
+    includeNC,
+    includeEdu,
+    includeAutoGasReg,
+    includeMaintReserve,
+    cashDisplayMode,
+    normWeights,
+    selectedFips,
+    onShareStateChange,
+  ]);
+
+  const handleSaveCurrentPreset = () => {
+    const name = window.prompt('Save current weights as preset (short name):');
+    const trimmed = name?.trim();
+    if (!trimmed) return;
+    const preset: SavedWeightPreset = {
+      id: `custom_${Date.now()}`,
+      name: trimmed.slice(0, 28),
+      weights: { ...normWeights },
+    };
+    const next = [...customPresets, preset];
+    setCustomPresets(next);
+    saveCustomPresets(next);
+  };
+
+  const handleDeleteCustomPreset = (id: string) => {
+    const next = customPresets.filter((p) => p.id !== id);
+    setCustomPresets(next);
+    saveCustomPresets(next);
+  };
+
+  const handleResetDefaults = () => {
+    setMetroScope(DEFAULT_MATRIX_STATE.metroScope);
+    setRegionFilter(DEFAULT_MATRIX_STATE.regionFilter);
+    setActiveMode(DEFAULT_MATRIX_STATE.activeMode);
+    setActiveFiling(DEFAULT_MATRIX_STATE.activeFiling);
+    setActiveKids(DEFAULT_MATRIX_STATE.activeKids);
+    setUseNewBuyerTax(DEFAULT_MATRIX_STATE.useNewBuyerTax);
+    setUseSuburbSafety(DEFAULT_MATRIX_STATE.useSuburbSafety);
+    setIncludeNC(DEFAULT_MATRIX_STATE.includeNC);
+    setIncludeEdu(DEFAULT_MATRIX_STATE.includeEdu);
+    setIncludeAutoGasReg(DEFAULT_MATRIX_STATE.includeAutoGasReg);
+    setIncludeMaintReserve(DEFAULT_MATRIX_STATE.includeMaintReserve);
+    setCashDisplayMode(DEFAULT_MATRIX_STATE.cashDisplayMode);
+    setWeights({ ...DEFAULT_MATRIX_STATE.weights });
+    setActivePreset('balanced');
+    setSelectedIds([]);
+  };
 
   const winner = scored[0];
   const dfwIdx = scored.findIndex((m) => m.id === 'dfw');
@@ -567,36 +686,117 @@ export default function DecisionMatrix() {
       </div>
 
       {/* Coupled Weight Slider Control Deck */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2.5 p-3.5 sm:p-4 bg-white border border-slate-300/90 rounded-2xl">
-        {SLIDER_META.filter((s) => includeEdu || s.key !== 'edu').map(({ key, label }) => {
-          const val = normWeights[key];
-          return (
-            <div key={key} className="flex flex-col gap-0.5">
-              <label
-                htmlFor={`w-${key}`}
-                className="text-[11.5px] font-semibold text-slate-800 select-none"
-              >
-                {label}
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id={`w-${key}`}
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Number(val.toFixed(1))}
-                  onChange={(e) => handleSliderChange(key, parseFloat(e.target.value))}
-                  className="lumi-slider"
-                  style={{ '--progress': `${val}%` } as React.CSSProperties}
-                />
-                <div className="min-w-[34px] text-right text-xs font-bold tabular-nums text-blue-600 select-none">
-                  {Math.round(val)}%
+      <div className="p-3.5 sm:p-4 bg-white border border-slate-300/90 rounded-2xl space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Weight presets">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-0.5">
+              Presets:
+            </span>
+            {BUILTIN_SLIDER_PRESETS.map((p) => {
+              const isActive = weightsMatch(normWeights, normalizeWeights(p.weights, includeEdu));
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setActivePreset(null);
+                    if (p.id === 'family' && !includeEdu) setIncludeEdu(true);
+                    setWeights({ ...p.weights });
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[11.5px] border transition cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+                      : 'bg-slate-50 border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+
+            {customPresets.map((p) => {
+              const isActive = weightsMatch(normWeights, normalizeWeights(p.weights, includeEdu));
+              return (
+                <span
+                  key={p.id}
+                  className={`inline-flex items-center rounded-full text-[11.5px] border transition ${
+                    isActive
+                      ? 'bg-violet-50 border-violet-500 text-violet-700 font-semibold'
+                      : 'bg-slate-50 border-slate-300 text-slate-700 font-medium'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePreset(null);
+                      setWeights({ ...p.weights });
+                    }}
+                    className="pl-2.5 pr-1 py-1 cursor-pointer hover:text-violet-800"
+                  >
+                    {p.name}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCustomPreset(p.id)}
+                    aria-label={`Delete preset ${p.name}`}
+                    className="pr-2 pl-0.5 py-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleSaveCurrentPreset}
+              className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold border border-blue-300 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition cursor-pointer whitespace-nowrap"
+            >
+              + Save Current Weights
+            </button>
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className="px-2.5 py-1 rounded-full text-[11.5px] font-medium border border-slate-300 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-400 transition cursor-pointer whitespace-nowrap"
+            >
+              Reset Defaults
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2.5">
+          {SLIDER_META.filter((s) => includeEdu || s.key !== 'edu').map(({ key, label }) => {
+            const val = normWeights[key];
+            return (
+              <div key={key} className="flex flex-col gap-0.5">
+                <label
+                  htmlFor={`w-${key}`}
+                  className="text-[11.5px] font-semibold text-slate-800 select-none"
+                >
+                  {label}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id={`w-${key}`}
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={Number(val.toFixed(1))}
+                    onChange={(e) => handleSliderChange(key, parseFloat(e.target.value))}
+                    className="lumi-slider"
+                    style={{ '--progress': `${val}%` } as React.CSSProperties}
+                  />
+                  <div className="min-w-[34px] text-right text-xs font-bold tabular-nums text-blue-600 select-none">
+                    {Math.round(val)}%
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
       {/* Leaderboard Board Stage */}
