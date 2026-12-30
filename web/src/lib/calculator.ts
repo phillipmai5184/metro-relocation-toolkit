@@ -415,9 +415,9 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
     }
     const meta = SHORT_METRO_META[dm.engine_row] ?? {
       id: `msa_${dm.geoFips}`,
-      name: (dm.displayName ?? dm.metro_area).replace(/,\s*[A-Z-]+$/, ''),
-      subLabel: dm.subLabel ?? dm.metro_area,
-      isd: dm.nicheDistrictName ?? dm.flagship_suburb,
+      name: dm.displayName.replace(/,\s*[A-Z-]+$/, ''),
+      subLabel: dm.subLabel,
+      isd: dm.nicheDistrictName,
     };
 
     const leftNB = {} as Record<`${CareerMode}_${FilingStatus}`, number>;
@@ -481,16 +481,13 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       }
     }
 
-    const pricePerSqFt = dm.pricePerSqFt ?? dm.median_price_per_sqft;
-    const inStatePublicR1 = dm.inStatePublicR1 ?? dm.in_state_public_r1_unis;
-
     return {
       id: meta.id,
       engineRow: dm.engine_row,
-      geoFips: dm.geoFips ?? eng.GeoFIPS,
-      isTarget12: Boolean(dm.isTarget12),
+      geoFips: dm.geoFips,
+      isTarget12: dm.isTarget12,
       region: dm.region,
-      pricePerSqFt,
+      pricePerSqFt: dm.median_price_per_sqft,
       name: meta.name,
       subLabel: meta.subLabel,
       fullName: dm.metro_area,
@@ -529,7 +526,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       utilitiesAnnual,
       autoGasAnnualByMode,
       autoGasRegAnnualByMode,
-      home: calcHomeValueScore(pricePerSqFt),
+      home: calcHomeValueScore(dm.median_price_per_sqft),
       weather: dm.camelot_climate_idx,
       safety: calcCitySafetyScore(dm.fbi_violent_crime_per_100k),
       safetySuburb: calcSuburbSafetyScore(dm.suburb_fbi_crime_per_100k),
@@ -539,7 +536,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
       lq: dm.bls_swe_location_quotient,
       nicheRk: dm.niche_district_rank,
       gradRt: dm.district_hs_grad_rate,
-      inStatePublicR1,
+      inStatePublicR1: dm.in_state_public_r1_unis,
       aplusPrice: dm.a_plus_suburb_median_home,
       pctBach: dm.acs_pct_bachelors_plus,
       foodmpc: calcFoodMpcScore(dm.wallethub_foodie_score, dm.census_new_permits_per_1k),
@@ -550,7 +547,7 @@ export function buildDecisionMetros(): DecisionMetroModel[] {
         dm.state,
         dm.a_plus_suburb_median_home,
         dm.acs_pct_bachelors_plus,
-        inStatePublicR1
+        dm.in_state_public_r1_unis
       ),
       tradeOffNote: dm.trade_off_note,
     };

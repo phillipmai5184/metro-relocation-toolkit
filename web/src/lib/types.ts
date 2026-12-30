@@ -80,41 +80,29 @@ export interface Metros40Dataset {
 }
 
 export interface DecisionMatrixRow {
-  matrix_row?: number | null;
+  matrix_row?: number;
   engine_row: number;
   metro_area: string;
   state: string;
   isTarget12: boolean;
   geoFips: string;
   region: Region;
-  displayName?: string;
-  subLabel?: string;
+  displayName: string;
+  subLabel: string;
+  nicheDistrictName: string;
   live_real_leftover: number;
   median_price_per_sqft: number;
-  pricePerSqFt?: number;
   camelot_climate_idx: number;
-  climateIndex?: number;
   fbi_violent_crime_per_100k: number;
-  violentCrimeCity?: number;
   wallethub_foodie_score: number;
-  foodieScore?: number;
   census_new_permits_per_1k: number;
-  newPermitsPer1k?: number;
   bls_swe_jobs: number;
-  sweJobs?: number;
   bls_swe_location_quotient: number;
-  sweLQ?: number;
-  nicheDistrictName?: string;
   niche_district_rank: number;
-  nicheDistrictRank?: number;
   district_hs_grad_rate: number;
-  districtGradRate?: number;
   in_state_public_r1_unis: number;
-  inStatePublicR1?: number;
   a_plus_suburb_median_home: number;
-  aPlusSuburbMedianHome?: number;
   acs_pct_bachelors_plus: number;
-  pctBachelors?: number;
   money_score: number;
   home_value_score: number;
   weather_score: number;
@@ -127,11 +115,8 @@ export interface DecisionMatrixRow {
   sort_key: number;
   trade_off_note: string;
   flagship_suburb: string;
-  flagshipSuburb?: string;
   suburb_fbi_crime_per_100k: number;
-  violentCrimeSuburb?: number;
   in_state_flagship_tuition_fees?: number;
-  notes?: string;
 }
 
 export interface DecisionMatrix12Dataset {

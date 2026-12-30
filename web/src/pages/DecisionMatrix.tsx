@@ -344,8 +344,8 @@ export default function DecisionMatrix({
                 }
               }}
               className={`flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs text-center transition cursor-pointer ${metroScope === val
-                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                  : 'text-slate-600 font-medium hover:text-slate-900'
+                ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                : 'text-slate-600 font-medium hover:text-slate-900'
                 }`}
             >
               {label}
@@ -354,7 +354,7 @@ export default function DecisionMatrix({
         </div>
 
         <p className="text-xs text-slate-500 text-center sm:text-right">
-          {metroScope === 'target12' ? '12' : '40'} U.S. Census MSAs · Oct 2026 Realtor.com $/SqFt · Fixed 7-pillar anchors
+          {metroScope === 'target12' ? '12' : '40'} U.S. Census MSAs · Oct 2026 Realtor.com $/SqFt
         </p>
       </div>
 
@@ -379,8 +379,8 @@ export default function DecisionMatrix({
                 type="button"
                 onClick={() => setRegionFilter(reg)}
                 className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${regionFilter === reg
-                    ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-sm'
-                    : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+                  ? 'bg-blue-600 border-blue-600 text-white font-semibold shadow-sm'
+                  : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
                   }`}
               >
                 {reg} ({count})
@@ -409,8 +409,8 @@ export default function DecisionMatrix({
               type="button"
               onClick={() => setActiveMode(val)}
               className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-[11px] sm:text-xs text-center transition cursor-pointer ${activeMode === val
-                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                  : 'text-slate-600 font-medium hover:text-slate-900'
+                ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                : 'text-slate-600 font-medium hover:text-slate-900'
                 }`}
             >
               {label}
@@ -435,8 +435,8 @@ export default function DecisionMatrix({
                 type="button"
                 onClick={() => setActiveFiling(val)}
                 className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${activeFiling === val
-                    ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                    : 'text-slate-600 font-medium hover:text-slate-900'
+                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                  : 'text-slate-600 font-medium hover:text-slate-900'
                   }`}
               >
                 {label}
@@ -455,8 +455,8 @@ export default function DecisionMatrix({
                 type="button"
                 onClick={() => setShowAll(isAll)}
                 className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${showAll === isAll
-                    ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                    : 'text-slate-600 font-medium hover:text-slate-900'
+                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                  : 'text-slate-600 font-medium hover:text-slate-900'
                   }`}
               >
                 {isAll ? `All ${scored.length}` : 'Top 5'}
@@ -476,8 +476,8 @@ export default function DecisionMatrix({
               type="button"
               onClick={() => setActiveKids(k)}
               className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs text-center transition cursor-pointer ${activeKids === k
-                  ? 'bg-white text-blue-600 font-semibold shadow-sm'
-                  : 'text-slate-600 font-medium hover:text-slate-900'
+                ? 'bg-white text-blue-600 font-semibold shadow-sm'
+                : 'text-slate-600 font-medium hover:text-slate-900'
                 }`}
             >
               {k} {k === 1 ? 'Kid' : 'Kids'}
@@ -502,8 +502,8 @@ export default function DecisionMatrix({
             type="button"
             onClick={() => handlePresetClick(preset)}
             className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${activePreset === preset
-                ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-                : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
               }`}
           >
             {label}
@@ -514,8 +514,8 @@ export default function DecisionMatrix({
           type="button"
           onClick={() => setUseNewBuyerTax((v) => !v)}
           className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${useNewBuyerTax
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+            ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+            : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
             }`}
         >
           New-Buyer Prop Tax (2026)
@@ -525,8 +525,8 @@ export default function DecisionMatrix({
           type="button"
           onClick={() => setUseSuburbSafety((v) => !v)}
           className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${useSuburbSafety
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+            ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+            : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
             }`}
         >
           Flagship Suburbs Safety ({metroScope === 'target12' ? 'All 12' : 'All 40'})
@@ -537,8 +537,8 @@ export default function DecisionMatrix({
             type="button"
             onClick={() => setIncludeNC((v) => !v)}
             className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeNC
-                ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-                : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
               }`}
           >
             Include NC (Raleigh &amp; Charlotte)
@@ -549,8 +549,8 @@ export default function DecisionMatrix({
           type="button"
           onClick={handleToggleEdu}
           className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeEdu
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+            ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+            : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
             }`}
         >
           Include Education (Abs 0–100)
@@ -560,8 +560,8 @@ export default function DecisionMatrix({
           type="button"
           onClick={() => setIncludeAutoGasReg((v) => !v)}
           className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeAutoGasReg
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+            ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+            : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
             }`}
         >
           Auto, Gas &amp; Reg ({activeMode === 'dual' ? '2 cars' : '1 car'})
@@ -571,8 +571,8 @@ export default function DecisionMatrix({
           type="button"
           onClick={() => setIncludeMaintReserve((v) => !v)}
           className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeMaintReserve
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
+            ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
+            : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
             }`}
         >
           1% Maint Reserve (Structure)
@@ -597,8 +597,8 @@ export default function DecisionMatrix({
               type="button"
               onClick={() => setCashDisplayMode(mode)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${cashDisplayMode === mode
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-blue-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
                 }`}
             >
               {label}
@@ -703,11 +703,10 @@ export default function DecisionMatrix({
                     if (p.id === 'family' && !includeEdu) setIncludeEdu(true);
                     setWeights({ ...p.weights });
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[11.5px] border transition cursor-pointer ${
-                    isActive
+                  className={`px-2.5 py-1 rounded-full text-[11.5px] border transition cursor-pointer ${isActive
                       ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
                       : 'bg-slate-50 border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   {p.label}
                 </button>
@@ -719,11 +718,10 @@ export default function DecisionMatrix({
               return (
                 <span
                   key={p.id}
-                  className={`inline-flex items-center rounded-full text-[11.5px] border transition ${
-                    isActive
+                  className={`inline-flex items-center rounded-full text-[11.5px] border transition ${isActive
                       ? 'bg-violet-50 border-violet-500 text-violet-700 font-semibold'
                       : 'bg-slate-50 border-slate-300 text-slate-700 font-medium'
-                  }`}
+                    }`}
                 >
                   <button
                     type="button"
@@ -860,8 +858,8 @@ export default function DecisionMatrix({
               <div
                 key={m.id}
                 className={`rounded-xl sm:rounded-lg border transition ${isSel
-                    ? 'bg-blue-50/80 border-blue-400/70'
-                    : 'border-slate-100 sm:border-transparent hover:bg-slate-100/70'
+                  ? 'bg-blue-50/80 border-blue-400/70'
+                  : 'border-slate-100 sm:border-transparent hover:bg-slate-100/70'
                   }`}
               >
                 <div

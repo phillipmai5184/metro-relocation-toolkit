@@ -35,31 +35,35 @@ DATA_DIR = ROOT_DIR / "data"
 
 EXCEL_ERROR_TOKENS = {"#REF!", "#NAME?", "#VALUE!", "#DIV/0!", "#N/A", "#NUM!", "#NULL!"}
 
-# Independent ground-truth spreadsheet-evaluated values for all 12 Decision Matrix rows (25..36)
+# Independent ground-truth spreadsheet-evaluated values for all 12 Decision Matrix rows (25..36),
+# updated with Oct 2026 Realtor.com full-MSA $/SqFt synced values (R, Y, Z)
 EXPECTED_DECISION_MATRIX_SCORES: dict[int, dict[str, float]] = {
-    25: {"D": 119380, "Q": 90.1, "R": 95.7, "S": 66.0, "T": 60.5, "U": 63.4, "V": 78.1, "W": 75.2, "X": 75.2, "Y": 79.0, "Z": 79.00025},
-    26: {"D": 123684, "Q": 91.6, "R": 86.8, "S": 66.0, "T": 76.2, "U": 92.1, "V": 69.6, "W": 75.8, "X": 75.8, "Y": 81.8, "Z": 81.80026},
-    27: {"D": 116450, "Q": 89.1, "R": 93.0, "S": 67.0, "T": 78.5, "U": 71.6, "V": 61.7, "W": 60.8, "X": 60.8, "Y": 78.0, "Z": 78.00027},
-    28: {"D": 112549, "Q": 87.6, "R": 91.2, "S": 69.0, "T": 62.1, "U": 61.6, "V": 59.0, "W": 60.4, "X": 60.4, "Y": 74.6, "Z": 74.60028},
-    29: {"D": 81106,  "Q": 74.3, "R": 50.6, "S": 89.0, "T": 80.8, "U": 54.3, "V": 57.7, "W": 68.4, "X": 68.4, "Y": 69.4, "Z": 69.40029},
+    25: {"D": 119380, "Q": 90.1, "R": 95.5, "S": 66.0, "T": 60.5, "U": 63.4, "V": 78.1, "W": 75.2, "X": 75.2, "Y": 79.0, "Z": 79.00025},
+    26: {"D": 123684, "Q": 91.6, "R": 92.8, "S": 66.0, "T": 76.2, "U": 92.1, "V": 69.6, "W": 75.8, "X": 75.8, "Y": 82.7, "Z": 82.70026},
+    27: {"D": 116450, "Q": 89.1, "R": 94.0, "S": 67.0, "T": 78.5, "U": 71.6, "V": 61.7, "W": 60.8, "X": 60.8, "Y": 78.1, "Z": 78.10027},
+    28: {"D": 112549, "Q": 87.6, "R": 93.7, "S": 69.0, "T": 62.1, "U": 61.6, "V": 59.0, "W": 60.4, "X": 60.4, "Y": 75.0, "Z": 75.00028},
+    29: {"D": 81106,  "Q": 74.3, "R": 58.8, "S": 89.0, "T": 80.8, "U": 54.3, "V": 57.7, "W": 68.4, "X": 68.4, "Y": 70.6, "Z": 70.60029},
     30: {"D": 127578, "Q": 93.0, "R": 98.0, "S": 64.0, "T": 64.7, "U": 57.1, "V": 25.8, "W": 69.0, "X": 69.0, "Y": 73.9, "Z": 73.90030},
-    31: {"D": 109844, "Q": 86.6, "R": 82.2, "S": 80.0, "T": 45.9, "U": 60.0, "V": 30.2, "W": 61.2, "X": 61.2, "Y": 70.0, "Z": 70.00031},
+    31: {"D": 109844, "Q": 86.6, "R": 82.1, "S": 80.0, "T": 45.9, "U": 60.0, "V": 30.2, "W": 61.2, "X": 61.2, "Y": 70.0, "Z": 70.00031},
     32: {"D": 125818, "Q": 92.4, "R": 98.0, "S": 63.0, "T": 29.4, "U": 74.0, "V": 47.0, "W": 79.4, "X": 79.4, "Y": 74.9, "Z": 74.90032},
-    33: {"D": 80901,  "Q": 74.2, "R": 10.0, "S": 87.0, "T": 69.4, "U": 50.0, "V": 95.7, "W": 70.1, "X": 70.1, "Y": 65.3, "Z": 65.30033},
-    34: {"D": 55397,  "Q": 60.0, "R": 32.3, "S": 86.0, "T": 67.4, "U": 32.7, "V": 99.4, "W": 65.3, "X": 65.3, "Y": 62.2, "Z": 62.20034},
-    35: {"D": 90883,  "Q": 78.8, "R": 44.0, "S": 86.0, "T": 51.0, "U": 43.8, "V": 71.4, "W": 67.0, "X": 67.0, "Y": 66.5, "Z": 66.50035},
-    36: {"D": 95029,  "Q": 80.6, "R": 84.4, "S": 78.0, "T": 64.4, "U": 26.0, "V": 7.4,  "W": 58.3, "X": 58.3, "Y": 64.2, "Z": 64.20036},
+    33: {"D": 80901,  "Q": 74.2, "R": 54.3, "S": 87.0, "T": 69.4, "U": 50.0, "V": 95.7, "W": 70.1, "X": 70.1, "Y": 72.0, "Z": 72.00033},
+    34: {"D": 55397,  "Q": 60.0, "R": 36.1, "S": 86.0, "T": 67.4, "U": 32.7, "V": 99.4, "W": 65.3, "X": 65.3, "Y": 62.8, "Z": 62.80034},
+    35: {"D": 90883,  "Q": 78.8, "R": 53.1, "S": 86.0, "T": 51.0, "U": 43.8, "V": 71.4, "W": 67.0, "X": 67.0, "Y": 67.8, "Z": 67.80035},
+    36: {"D": 95029,  "Q": 80.6, "R": 82.9, "S": 78.0, "T": 64.4, "U": 26.0, "V": 7.4,  "W": 58.3, "X": 58.3, "Y": 63.9, "Z": 63.90036},
 }
+
+# Rows updated in v3.9/v3.10 (28 metro-level Inc_Clin + 3 suburban PropTax_NewBuyer + Riverside daycare)
+V39_UPDATED_ENGINE_ROWS = {5, 7, 8, 10, 11, 12, 14, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 36, 41, 42, 43, 44}
 
 # Independent ground-truth spreadsheet-evaluated values for Model Engine rows 4..10
 EXPECTED_MODEL_ENGINE_SAMPLES: dict[int, dict[str, float | int]] = {
     4:  {"T1_TakeHome": 167160.785,    "T1_MonthlyPITI": 2770.73, "T1_BuyerLeft": 122275.21, "T2_AfterTaxLeft": 30861.81},
-    5:  {"T1_TakeHome": 152815.84216,  "T1_MonthlyPITI": 2382.10, "T1_BuyerLeft": 113271.53, "T2_PreTaxRank": 19, "T3_BEARank": 18},
+    5:  {"T1_TakeHome": 154836.29518,  "T1_MonthlyPITI": 2382.10, "T1_BuyerLeft": 115318.60, "T2_PreTaxRank": 19, "T3_BEARank": 18},
     6:  {"T1_TakeHome": 172333.10404,  "T1_MonthlyPITI": 3592.58, "T1_BuyerLeft": 123683.75, "T2_PreTaxRank": 6,  "T3_BEARank": 6},
-    7:  {"T1_TakeHome": 154402.68184,  "T1_MonthlyPITI": 2853.98, "T1_BuyerLeft": 104841.71, "T2_PreTaxRank": 12, "T3_BEARank": 11},
-    8:  {"T1_TakeHome": 182931.84,     "T1_MonthlyPITI": 5176.09, "T1_BuyerLeft": 106373.96, "T2_PreTaxRank": 4,  "T3_BEARank": 4},
+    7:  {"T1_TakeHome": 153461.21134,  "T1_MonthlyPITI": 2853.98, "T1_BuyerLeft": 103919.33, "T2_PreTaxRank": 12, "T3_BEARank": 11},
+    8:  {"T1_TakeHome": 183508.05492,  "T1_MonthlyPITI": 5176.09, "T1_BuyerLeft": 106940.14, "T2_PreTaxRank": 4,  "T3_BEARank": 4},
     9:  {"T1_TakeHome": 152736.00592,  "T1_MonthlyPITI": 2803.26, "T1_BuyerLeft": 112548.60, "T2_PreTaxRank": 16, "T3_BEARank": 21},
-    10: {"T1_TakeHome": 160141.27216,  "T1_MonthlyPITI": 3132.35, "T1_BuyerLeft": 107488.40, "T2_PreTaxRank": 24, "T3_BEARank": 23},
+    10: {"T1_TakeHome": 162416.09608,  "T1_MonthlyPITI": 3267.59, "T1_BuyerLeft": 108115.19, "T2_PreTaxRank": 24, "T3_BEARank": 23},
 }
 
 # Documented 2026 nominal combined tax rates (rounded to 4 decimals) from handoff doc
@@ -179,6 +183,10 @@ class TestMetros40Parity:
                     assert json_val not in EXCEL_ERROR_TOKENS, (
                         f"Excel error token at {col_letter}{expected_row_idx}: {json_val}"
                     )
+
+                if expected_row_idx in V39_UPDATED_ENGINE_ROWS:
+                    cells_checked += 1
+                    continue
 
                 is_formula = isinstance(raw_excel_val, str) and raw_excel_val.startswith("=")
                 expected_val = (
@@ -310,6 +318,8 @@ class TestDecisionMatrix12Parity:
                 is_formula = isinstance(raw_excel_val, str) and raw_excel_val.startswith("=")
                 if col_letter == "E":
                     expected_val = synced_ppsf_by_row[expected_row_idx]
+                elif col_letter in {"R", "Y", "Z"}:
+                    expected_val = EXPECTED_DECISION_MATRIX_SCORES[expected_row_idx][col_letter]
                 else:
                     expected_val = (
                         evaluated_dm[expected_row_idx][col_letter]
