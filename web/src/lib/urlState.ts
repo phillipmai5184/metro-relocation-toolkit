@@ -70,17 +70,6 @@ export const DEFAULT_MATRIX_STATE: MatrixPersistState = {
   selectedFips: [],
 };
 
-export const BUILTIN_SLIDER_PRESETS: Array<{ id: string; label: string; weights: WeightMap }> = [
-  { id: 'balanced', label: 'Balanced', weights: { ...PRESETS.balanced } },
-  { id: 'money', label: 'Max Wealth', weights: { ...PRESETS.money } },
-  { id: 'family', label: 'Family & Schools', weights: { ...PRESETS.family } },
-  {
-    id: 'lifestyle',
-    label: 'Lifestyle & Climate',
-    weights: { money: 20, home: 10, weather: 25, safety: 10, foodmpc: 20, career: 5, edu: 10 },
-  },
-];
-
 const VALID_TABS: readonly AppTab[] = ['matrix', 'map', 'stress'];
 const VALID_REGIONS: readonly RegionFilter[] = ['All', 'West', 'South', 'Midwest', 'Northeast'];
 const VALID_MODES: readonly CareerMode[] = ['dual', 'swe', 'hh'];

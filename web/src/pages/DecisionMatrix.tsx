@@ -12,7 +12,6 @@ import {
   setCoupledWeight,
 } from '../lib/calculator';
 import {
-  BUILTIN_SLIDER_PRESETS,
   DEFAULT_MATRIX_STATE,
   type MatrixPersistState,
   type SavedWeightPreset,
@@ -23,6 +22,12 @@ import {
   saveMatrixToStorage,
   weightsMatch,
 } from '../lib/urlState';
+
+const UNIFIED_PRESETS: ReadonlyArray<{ key: PresetKey; label: string }> = [
+  { key: 'balanced', label: 'Balanced' },
+  { key: 'family', label: 'Family & Schools' },
+  { key: 'money', label: 'Max Purchasing Power' },
+];
 import type {
   CareerMode,
   CashDisplayMode,
@@ -74,10 +79,8 @@ export default function DecisionMatrix({
   const [activeFiling, setActiveFiling] = useState<FilingStatus>(initial.activeFiling);
   const [activeKids, setActiveKids] = useState<KidsCount>(initial.activeKids);
   const [showAll, setShowAll] = useState<boolean>(false);
-  const [activePreset, setActivePreset] = useState<PresetKey | null>(null);
   const [useNewBuyerTax, setUseNewBuyerTax] = useState<boolean>(initial.useNewBuyerTax);
   const [useSuburbSafety, setUseSuburbSafety] = useState<boolean>(initial.useSuburbSafety);
-  const [includeNC, setIncludeNC] = useState<boolean>(initial.includeNC);
   const [includeEdu, setIncludeEdu] = useState<boolean>(initial.includeEdu);
   const [includeAutoGasReg, setIncludeAutoGasReg] = useState<boolean>(initial.includeAutoGasReg);
   const [includeMaintReserve, setIncludeMaintReserve] = useState<boolean>(
@@ -129,7 +132,7 @@ export default function DecisionMatrix({
         kids: activeKids,
         useNewBuyerTax,
         useSuburbSafety,
-        includeNC: metroScope === 'target12' ? includeNC : true,
+        includeNC: true,
         includeEdu,
         includeAutoGasReg,
         includeMaintReserve,
@@ -144,7 +147,6 @@ export default function DecisionMatrix({
       activeKids,
       useNewBuyerTax,
       useSuburbSafety,
-      includeNC,
       includeEdu,
       includeAutoGasReg,
       includeMaintReserve,
@@ -176,7 +178,7 @@ export default function DecisionMatrix({
       activeKids,
       useNewBuyerTax,
       useSuburbSafety,
-      includeNC,
+      includeNC: true,
       includeEdu,
       includeAutoGasReg,
       includeMaintReserve,
@@ -198,7 +200,6 @@ export default function DecisionMatrix({
     activeKids,
     useNewBuyerTax,
     useSuburbSafety,
-    includeNC,
     includeEdu,
     includeAutoGasReg,
     includeMaintReserve,
@@ -236,13 +237,11 @@ export default function DecisionMatrix({
     setActiveKids(DEFAULT_MATRIX_STATE.activeKids);
     setUseNewBuyerTax(DEFAULT_MATRIX_STATE.useNewBuyerTax);
     setUseSuburbSafety(DEFAULT_MATRIX_STATE.useSuburbSafety);
-    setIncludeNC(DEFAULT_MATRIX_STATE.includeNC);
     setIncludeEdu(DEFAULT_MATRIX_STATE.includeEdu);
     setIncludeAutoGasReg(DEFAULT_MATRIX_STATE.includeAutoGasReg);
     setIncludeMaintReserve(DEFAULT_MATRIX_STATE.includeMaintReserve);
     setCashDisplayMode(DEFAULT_MATRIX_STATE.cashDisplayMode);
     setWeights({ ...DEFAULT_MATRIX_STATE.weights });
-    setActivePreset('balanced');
     setSelectedIds([]);
   };
 
@@ -258,7 +257,6 @@ export default function DecisionMatrix({
   const visible = showAll ? scored : scored.slice(0, 5);
 
   const handlePresetClick = (preset: PresetKey) => {
-    setActivePreset(preset);
     setWeights({ ...PRESETS[preset] });
     if (preset === 'family' && !includeEdu) {
       setIncludeEdu(true);
@@ -285,7 +283,6 @@ export default function DecisionMatrix({
   };
 
   const handleSliderChange = (key: PillarKey, val: number) => {
-    setActivePreset(null);
     setWeights((prev) => setCoupledWeight(normalizeWeights(prev, includeEdu), key, val, includeEdu));
   };
 
@@ -486,29 +483,8 @@ export default function DecisionMatrix({
         </div>
       </div>
 
-      {/* Presets & Modifier Chips */}
-      <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 sm:gap-2" aria-label="Weight presets and filters">
-        {(
-          [
-            ['balanced', 'Balanced (Default)'],
-            ['family', 'Family & Schools'],
-            ['money', 'Max Purchasing Power'],
-            ['foodmpc', 'Food & New Builds'],
-            ['career', 'Tech & Defense Career'],
-          ] as const
-        ).map(([preset, label]) => (
-          <button
-            key={preset}
-            type="button"
-            onClick={() => handlePresetClick(preset)}
-            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${activePreset === preset
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-              }`}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Model Assumption Modifier Chips */}
+      <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 sm:gap-2" aria-label="Model assumption toggles">
 
         <button
           type="button"
@@ -531,19 +507,6 @@ export default function DecisionMatrix({
         >
           Flagship Suburbs Safety ({metroScope === 'target12' ? 'All 12' : 'All 40'})
         </button>
-
-        {metroScope === 'target12' && (
-          <button
-            type="button"
-            onClick={() => setIncludeNC((v) => !v)}
-            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${includeNC
-              ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
-              : 'bg-white border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
-              }`}
-          >
-            Include NC (Raleigh &amp; Charlotte)
-          </button>
-        )}
 
         <button
           type="button"
@@ -692,17 +655,16 @@ export default function DecisionMatrix({
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-0.5">
               Presets:
             </span>
-            {BUILTIN_SLIDER_PRESETS.map((p) => {
-              const isActive = weightsMatch(normWeights, normalizeWeights(p.weights, includeEdu));
+            {UNIFIED_PRESETS.map((p) => {
+              const isActive = weightsMatch(
+                normWeights,
+                normalizeWeights(PRESETS[p.key], includeEdu)
+              );
               return (
                 <button
-                  key={p.id}
+                  key={p.key}
                   type="button"
-                  onClick={() => {
-                    setActivePreset(null);
-                    if (p.id === 'family' && !includeEdu) setIncludeEdu(true);
-                    setWeights({ ...p.weights });
-                  }}
+                  onClick={() => handlePresetClick(p.key)}
                   className={`px-2.5 py-1 rounded-full text-[11.5px] border transition cursor-pointer ${isActive
                       ? 'bg-blue-50 border-blue-600 text-blue-700 font-semibold'
                       : 'bg-slate-50 border-slate-300 text-slate-600 font-medium hover:border-blue-500 hover:text-slate-900'
@@ -725,10 +687,7 @@ export default function DecisionMatrix({
                 >
                   <button
                     type="button"
-                    onClick={() => {
-                      setActivePreset(null);
-                      setWeights({ ...p.weights });
-                    }}
+                    onClick={() => setWeights({ ...p.weights })}
                     className="pl-2.5 pr-1 py-1 cursor-pointer hover:text-violet-800"
                   >
                     {p.name}
