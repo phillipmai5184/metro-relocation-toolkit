@@ -11,12 +11,16 @@ Never modifies `legacy/2025_2026_Metro_Income_Adjusted_COL.xlsx`.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from pathlib import Path
 from typing import Any
 
 import openpyxl
-from openpyxl.utils import column_index_from_string
+from openpyxl.formatting.rule import ColorScaleRule
+from openpyxl.styles import Alignment, Border, PatternFill
+from openpyxl.utils import column_index_from_string, get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 LEGACY_TEMPLATE = ROOT_DIR / "legacy" / "2025_2026_Metro_Income_Adjusted_COL.xlsx"
@@ -43,6 +47,14 @@ DECISION_MATRIX_INPUT_COLS: list[str] = [
     "A", "B", "C",
     "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
     "AA", "AB", "AC", "AD",
+]
+
+
+# Extended Decision Matrix v3.11.1 crime columns appended after legacy A:AD
+EXTENDED_DM_INPUT_COLS: list[tuple[str, str, str]] = [
+    ("AE", "fbi_homicide_per_100k", "2025 FBI MSA Homicide / 100k"),
+    ("AF", "fbi_property_crime_per_100k", "2025 FBI MSA Property / 100k"),
+    ("AG", "suburb_fbi_property_crime_per_100k", "Suburb FBI Property / 100k"),
 ]
 
 
@@ -178,6 +190,26 @@ def _model_engine_row_formulas(r: int, is_benchmark: bool) -> dict[str, Any]:
     return formulas
 
 
+# Decision Matrix expanded layout constants (40 metros)
+DM_LB_HEADER_ROW = 8
+DM_LB_START = 9
+DM_LB_END = 48
+DM_RAW_TITLE_ROW = 51
+DM_RAW_HEADER_ROW = 52
+DM_RAW_START = 53
+DM_RAW_END = 92
+DM_FOOTER_ROW = 94
+
+
+def _copy_cell_style(src: Any, dst: Any) -> None:
+    if src.has_style:
+        dst.font = copy.copy(src.font)
+        dst.fill = copy.copy(src.fill)
+        dst.border = copy.copy(src.border)
+        dst.alignment = copy.copy(src.alignment)
+        dst.number_format = src.number_format
+
+
 def _decision_matrix_row_formulas(r: int, engine_row: int) -> dict[str, str]:
     return {
         "D": f"='Model Engine (Auto-Calc)'!AU{engine_row}",
@@ -190,8 +222,11 @@ def _decision_matrix_row_formulas(r: int, engine_row: int) -> dict[str, str]:
         "S": f"=F{r}",
         "T": (
             f'=IF($J$3="Flagship Suburbs",'
-            f"MAX(10,MIN(99,ROUND(100-(AC{r}-50)/10,1))),"
-            f"MAX(10,MIN(95,ROUND(100-(G{r}-180)/10,1))))"
+            f"ROUND(0.50*MAX(10,MIN(99,99-(AC{r}-35)*(89/250)))"
+            f"+0.50*MAX(10,MIN(99,99-(AG{r}-350)*(89/2500))),1),"
+            f"ROUND(0.25*MAX(10,MIN(95,95-(G{r}-180)*(85/320)))"
+            f"+0.25*MAX(10,MIN(95,95-(AE{r}-1)*(85/7)))"
+            f"+0.50*MAX(10,MIN(95,95-(AF{r}-900)*(85/1700))),1))"
         ),
         "U": f"=ROUND(0.5*MAX(0,MIN(100,100*(H{r}-40)/(75-40)))+0.5*MAX(0,MIN(100,100*(I{r}/28.8))),1)",
         "V": (
@@ -257,9 +292,94 @@ def build_workbook(
         for col_letter, formula_val in formulas.items():
             ws_engine.cell(row=row_idx, column=column_index_from_string(col_letter)).value = formula_val
 
-    # 2. Rebuild CA, TX & NC Decision Matrix rows 25..36 (cols A:AD) + default weights B5:H5
+    # 2. Rebuild CA, TX & NC Decision Matrix tab expanded to all 40 metros
     ws_dm = wb["CA, TX & NC Decision Matrix"]
     dm_col_to_key = {c["col"]: c["key"] for c in dm_data["metadata"]["columns"]}
+
+    # Capture template styles & row heights before rewriting rows
+    lb_template_row = 14  # clean non-Top-5 leaderboard row
+    lb_top_row = 9        # Top-5 highlighted style
+    raw_header_styles = {
+        c: copy.copy(ws_dm.cell(row=24, column=c))
+        for c in range(1, column_index_from_string("AD") + 1)
+    }
+    raw_data_even_cells = {
+        c: ws_dm.cell(row=25, column=c)
+        for c in range(1, column_index_from_string("AD") + 1)
+    }
+    raw_data_odd_cells = {
+        c: ws_dm.cell(row=26, column=c)
+        for c in range(1, column_index_from_string("AD") + 1)
+    }
+    raw_title_style_cell = copy.copy(ws_dm.cell(row=23, column=1))
+    footer_text = (
+        "100% Grounded Sources (v3.11.1): Leftover = Model Engine (100% MSA-level May 2025 BLS OEWS SOC 21-1018 "
+        "clinical salaries, 2026 IRS Rev. Proc. 2025-32 taxes, Care.com 2026 daycare, annual reg fee & 1% maint); "
+        "$/Sq Ft = Oct 2026 Realtor.com full-MSA median listing; Climate = Camelot Index; "
+        "Safety = 2025 FBI CIUS (MSA-Wide: 25% Violent / 25% Homicide / 50% Property; Flagship Suburb: 50% Violent / 50% Property); "
+        "Food & New Builds = 50% WalletHub 2026 Foodie + 50% Census Permits/1k; Career = BLS OEWS SOC 15-1252; "
+        "Education = Niche District Rank + HS Grad Rate + Public R1 Unis + Nov 2026 Zillow Suburb ZHVI + ACS % Bachelor's+."
+    )
+
+    # Snapshot template styles cleanly as detached dicts before modifying sheet
+    def _snap_style(cell: Any) -> dict[str, Any]:
+        return {
+            "font": copy.copy(cell.font),
+            "fill": copy.copy(cell.fill),
+            "border": copy.copy(cell.border),
+            "alignment": copy.copy(cell.alignment),
+            "number_format": cell.number_format,
+        }
+
+    def _apply_style(cell: Any, st: dict[str, Any]) -> None:
+        cell.font = copy.copy(st["font"])
+        cell.fill = copy.copy(st["fill"])
+        cell.border = copy.copy(st["border"])
+        cell.alignment = copy.copy(st["alignment"])
+        cell.number_format = st["number_format"]
+
+    lb_top_styles = {c: _snap_style(ws_dm.cell(row=lb_top_row, column=c)) for c in range(1, 14)}
+    lb_reg_styles = {c: _snap_style(ws_dm.cell(row=lb_template_row, column=c)) for c in range(1, 14)}
+    raw_hdr_styles = {c: _snap_style(ws_dm.cell(row=24, column=c)) for c in range(1, 31)}
+    raw_even_styles = {c: _snap_style(ws_dm.cell(row=25, column=c)) for c in range(1, 31)}
+    raw_odd_styles = {c: _snap_style(ws_dm.cell(row=26, column=c)) for c in range(1, 31)}
+    raw_title_style = _snap_style(raw_title_style_cell)
+    footer_style = _snap_style(ws_dm.cell(row=38, column=1))
+    lb_row_height = ws_dm.row_dimensions[10].height
+    raw_hdr_height = ws_dm.row_dimensions[24].height
+    raw_data_height = ws_dm.row_dimensions[25].height
+
+    # Clear legacy rows 9..50 values, fills, and borders & unmerge merged ranges in rows >= 9
+    for merged in list(ws_dm.merged_cells.ranges):
+        if merged.min_row >= 9:
+            ws_dm.unmerge_cells(str(merged))
+    max_clear_col = column_index_from_string("AG")
+    no_fill = PatternFill(fill_type=None)
+    no_border = Border()
+    for r in range(9, 51):
+        for c in range(1, max_clear_col + 1):
+            cell = ws_dm.cell(row=r, column=c)
+            cell.value = None
+            cell.fill = no_fill
+            cell.border = no_border
+
+    # Update headers & J3 Safety Basis dropdown ("Principal City" -> "MSA-Wide")
+    ws_dm["A1"].value = "All 40 U.S. Metros — 100% Objective Relocation Decision Matrix (v3.11.1)"
+    ws_dm["A2"].value = (
+        "All 7 pillars use fixed absolute / log scales (zero min-max stretch). "
+        "Edit weights in B5:H5, toggle Education (H3), or switch Safety Basis (J3: MSA-Wide vs Flagship Suburbs)."
+    )
+    ws_dm["J3"].value = "MSA-Wide"
+    ws_dm["A7"].value = "AUTO-RANKED LEADERBOARD (All 40 U.S. Metros — Top 5 Highlighted)"
+    ws_dm["B8"].value = "Metro Area (All 40 U.S. MSAs)"
+
+    # Rebuild J3 DataValidation to "MSA-Wide,Flagship Suburbs"
+    ws_dm.data_validations.dataValidation = [
+        dv for dv in ws_dm.data_validations.dataValidation if "J3" not in str(dv.sqref)
+    ]
+    dv_safety = DataValidation(type="list", formula1='"MSA-Wide,Flagship Suburbs"', allow_blank=False)
+    ws_dm.add_data_validation(dv_safety)
+    dv_safety.add("J3")
 
     weights = dm_data["metadata"]["default_weights"]
     ws_dm["B5"].value = weights["money"]
@@ -270,19 +390,130 @@ def build_workbook(
     ws_dm["G5"].value = weights["career"]
     ws_dm["H5"].value = weights["education"]
 
-    # Filter to the original 12 CA/TX/NC target metros for the Excel Decision Matrix tab
-    dm_metros = [m for m in dm_data["metros"] if m.get("isTarget12", True)]
-    if len(dm_metros) != 12:
-        raise ValueError(f"Expected 12 Target Decision Matrix metros (isTarget12=True), got {len(dm_metros)}")
+    dm_metros = dm_data["metros"]
+    if len(dm_metros) != 40:
+        raise ValueError(f"Expected 40 Decision Matrix metros, got {len(dm_metros)}")
 
-    for row_idx, rec in zip(range(25, 37), dm_metros, strict=True):
+    # Populate auto-ranked leaderboard rows 9..48 referencing raw rows 53..92
+    lb_col_map = [
+        (2, "B"),
+        (3, "C"),
+        (4, "Y"),
+        (5, "D"),
+        (6, "Q"),
+        (7, "R"),
+        (8, "S"),
+        (9, "T"),
+        (10, "U"),
+        (11, "V"),
+        (12, "X"),
+        (13, "AA"),
+    ]
+    for rank in range(1, 41):
+        r = DM_LB_START + rank - 1
+        styles = lb_top_styles if rank <= 5 else lb_reg_styles
+        ws_dm.cell(row=r, column=1, value=rank)
+        _apply_style(ws_dm.cell(row=r, column=1), styles[1])
+        for dst_col, src_letter in lb_col_map:
+            cell = ws_dm.cell(
+                row=r,
+                column=dst_col,
+                value=(
+                    f"=INDEX(${src_letter}${DM_RAW_START}:${src_letter}${DM_RAW_END},"
+                    f"MATCH(LARGE($Z${DM_RAW_START}:$Z${DM_RAW_END},{rank}),"
+                    f"$Z${DM_RAW_START}:$Z${DM_RAW_END},0))"
+                ),
+            )
+            _apply_style(cell, styles[dst_col])
+        if lb_row_height:
+            ws_dm.row_dimensions[r].height = lb_row_height
+
+    # Section title & headers for raw inputs + scoring engine (rows 51..52)
+    ws_dm.cell(
+        row=DM_RAW_TITLE_ROW,
+        column=1,
+        value="100% OBJECTIVE RAW INPUTS & SCORING ENGINE (All 40 U.S. Metros · Fixed absolute / log scales)",
+    )
+    _apply_style(ws_dm.cell(row=DM_RAW_TITLE_ROW, column=1), raw_title_style)
+    ws_dm.merge_cells(start_row=DM_RAW_TITLE_ROW, start_column=1, end_row=DM_RAW_TITLE_ROW, end_column=13)
+
+    for c_idx in range(1, 31):
+        col_letter = get_column_letter(c_idx)
+        hdr_text = raw_header_styles[c_idx].value
+        if col_letter == "G":
+            hdr_text = "2025 FBI MSA Violent\nCrime / 100k"
+        cell = ws_dm.cell(row=DM_RAW_HEADER_ROW, column=c_idx, value=hdr_text)
+        _apply_style(cell, raw_hdr_styles[c_idx])
+
+    for col_letter, _key, header_label in EXTENDED_DM_INPUT_COLS:
+        c_idx = column_index_from_string(col_letter)
+        cell = ws_dm.cell(row=DM_RAW_HEADER_ROW, column=c_idx, value=header_label)
+        _apply_style(cell, raw_hdr_styles[column_index_from_string("G")])
+        ws_dm.column_dimensions[col_letter].width = 16
+    if raw_hdr_height:
+        ws_dm.row_dimensions[DM_RAW_HEADER_ROW].height = raw_hdr_height
+
+    # Write all 40 metros into raw rows 53..92 (cols A:AG)
+    for offset, rec in enumerate(dm_metros):
+        row_idx = DM_RAW_START + offset
+        row_styles = raw_even_styles if offset % 2 == 0 else raw_odd_styles
+
         for col_letter in DECISION_MATRIX_INPUT_COLS:
+            c_idx = column_index_from_string(col_letter)
             key = dm_col_to_key[col_letter]
-            ws_dm.cell(row=row_idx, column=column_index_from_string(col_letter)).value = rec[key]
+            val = rec.get(key)
+            cell = ws_dm.cell(row=row_idx, column=c_idx, value=val)
+            _apply_style(cell, row_styles[c_idx])
+
+        for col_letter, key, _header_label in EXTENDED_DM_INPUT_COLS:
+            c_idx = column_index_from_string(col_letter)
+            cell = ws_dm.cell(row=row_idx, column=c_idx, value=rec[key])
+            _apply_style(cell, row_styles[column_index_from_string("G")])
 
         dm_formulas = _decision_matrix_row_formulas(row_idx, int(rec["engine_row"]))
         for col_letter, formula_val in dm_formulas.items():
-            ws_dm.cell(row=row_idx, column=column_index_from_string(col_letter)).value = formula_val
+            c_idx = column_index_from_string(col_letter)
+            cell = ws_dm.cell(row=row_idx, column=c_idx, value=formula_val)
+            _apply_style(cell, row_styles[c_idx])
+        if raw_data_height:
+            ws_dm.row_dimensions[row_idx].height = raw_data_height
+
+    # Fresh sources footer at row 94
+    ws_dm.cell(row=DM_FOOTER_ROW, column=1, value=footer_text)
+    _apply_style(ws_dm.cell(row=DM_FOOTER_ROW, column=1), footer_style)
+    ws_dm.merge_cells(start_row=DM_FOOTER_ROW, start_column=1, end_row=DM_FOOTER_ROW, end_column=13)
+
+    # Update conditional formatting range on Leaderboard E9:F48
+    ws_dm.conditional_formatting._cf_rules.clear()
+    ws_dm.conditional_formatting.add(
+        f"E{DM_LB_START}:F{DM_LB_END}",
+        ColorScaleRule(
+            start_type="min", start_color="F8696B",
+            mid_type="percentile", mid_value=50, mid_color="FFEB84",
+            end_type="max", end_color="63BE7B",
+        ),
+    )
+
+    # 3. Fix alternating left/General alignment quirk on ranking tabs (from legacy template)
+    ranking_tabs_numeric_right: dict[str, tuple[int, int, int, int]] = {
+        "Homeownership & Tax Toggle": (7, 46, 4, 20),
+        "After-Tax Dynamic Leftover": (7, 46, 6, 16),
+        "Household-Weighted (35-5-30-30)": (7, 46, 4, 12),
+        "Top 40 Metros Analysis": (6, 45, 3, 14),
+    }
+    for tab_name, (r_start, r_end, c_start, c_end) in ranking_tabs_numeric_right.items():
+        if tab_name not in wb.sheetnames:
+            continue
+        ws_tab = wb[tab_name]
+        for r in range(r_start, r_end + 1):
+            for c in range(c_start, c_end + 1):
+                cell = ws_tab.cell(row=r, column=c)
+                if cell.alignment and cell.alignment.horizontal == "left":
+                    cell.alignment = Alignment(
+                        horizontal="right",
+                        vertical=cell.alignment.vertical,
+                        wrap_text=cell.alignment.wrap_text,
+                    )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output_path)
