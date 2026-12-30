@@ -566,8 +566,44 @@ export default function DecisionMatrix() {
         </div>
       </div>
 
+      {/* Coupled Weight Slider Control Deck */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2.5 p-3.5 sm:p-4 bg-white border border-slate-300/90 rounded-2xl">
+        {SLIDER_META.filter((s) => includeEdu || s.key !== 'edu').map(({ key, label }) => {
+          const val = normWeights[key];
+          return (
+            <div key={key} className="flex flex-col gap-0.5">
+              <label
+                htmlFor={`w-${key}`}
+                className="text-[11.5px] font-semibold text-slate-800 select-none"
+              >
+                {label}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id={`w-${key}`}
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Number(val.toFixed(1))}
+                  onChange={(e) => handleSliderChange(key, parseFloat(e.target.value))}
+                  className="lumi-slider"
+                  style={{ '--progress': `${val}%` } as React.CSSProperties}
+                />
+                <div className="min-w-[34px] text-right text-xs font-bold tabular-nums text-blue-600 select-none">
+                  {Math.round(val)}%
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
       {/* Leaderboard Board Stage */}
-      <div className="bg-white border border-slate-300/90 rounded-2xl p-4">
+      <div
+        className="bg-white border border-slate-300/90 rounded-2xl p-4"
+        style={{ overflowAnchor: 'none' }}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate-600">
             {activeKeys.map((k) => (
@@ -1158,38 +1194,6 @@ export default function DecisionMatrix() {
         </div>
       )}
 
-      {/* Coupled Weight Slider Control Deck */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-3 p-4 sm:p-5 bg-white border border-slate-300/90 rounded-2xl">
-        {SLIDER_META.filter((s) => includeEdu || s.key !== 'edu').map(({ key, label }) => {
-          const val = normWeights[key];
-          return (
-            <div key={key} className="flex flex-col gap-1">
-              <label
-                htmlFor={`w-${key}`}
-                className="text-xs font-semibold text-slate-800 select-none"
-              >
-                {label}
-              </label>
-              <div className="flex items-center gap-2.5">
-                <input
-                  id={`w-${key}`}
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Number(val.toFixed(1))}
-                  onChange={(e) => handleSliderChange(key, parseFloat(e.target.value))}
-                  className="lumi-slider"
-                  style={{ '--progress': `${val}%` } as React.CSSProperties}
-                />
-                <div className="min-w-[38px] text-right text-xs font-bold tabular-nums text-blue-600 select-none">
-                  {Math.round(val)}%
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
